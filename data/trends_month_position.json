@@ -1,1 +1,1 @@
-{"success":true,"data":{"dates":["2026-12-01"],"series":[{"name":"培训组（直营组）","data":[10]},{"name":"加盟营运组","data":[150]}],"kpi":{"totalCompleted":160,"totalQualified":157,"avgDailyCompleted":160.0,"qualifiedRate":98.1}},"error":null}
+{"success":true,"data":{"dates":["2026-12-01"],"series":[{"name":"培训组（直营组）","data":[11]},{"name":"加盟营运组","data":[152]}],"kpi":{"totalCompleted":163,"totalQualified":157,"avgDailyCompleted":163.0,"qualifiedRate":96.3}},"error":null}
