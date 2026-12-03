@@ -1,0 +1,32 @@
+﻿node.exe : node:internal/modules/cjs/loader:1386
+所在位置 行:445 字符: 57
++ ... dashboard"; & "C:\Users\Rain\.workbuddy\binaries\node\versions\22.22. ...
++                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/cjs/loader: 
+   1386:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  throw err;
+  ^
+
+Error: Cannot find module 'E:\Rain\WB\WorkBuddy\宸ュ叿鍒朵綔\hyy-dashboard\node_modul
+es\playwright'
+Require stack:
+- E:\Rain\WB\WorkBuddy\宸ュ叿鍒朵綔\hyy-dashboard\_probe_hyy_emp.js
+    at Function._resolveFilename (node:internal/modules/cjs/loader:1383:15)
+    at defaultResolveImpl (node:internal/modules/cjs/loader:1025:19)
+    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1030:22)
+    at Function._load (node:internal/modules/cjs/loader:1192:37)
+    at TracingChannel.traceSync (node:diagnostics_channel:328:14)
+    at wrapModuleLoad (node:internal/modules/cjs/loader:237:24)
+    at Module.require (node:internal/modules/cjs/loader:1463:12)
+    at require (node:internal/modules/helpers:147:16)
+    at Object.<anonymous> (E:\Rain\WB\WorkBuddy\宸ュ叿鍒朵綔\hyy-dashboard\_probe_hyy
+_emp.js:4:22)
+    at Module._compile (node:internal/modules/cjs/loader:1705:14) {
+  code: 'MODULE_NOT_FOUND',
+  requireStack: [ 'E:\\Rain\\WB\\WorkBuddy\\宸ュ叿鍒朵綔\\hyy-dashboard\\_probe_hyy_e
+mp.js' ]
+}
+
+Node.js v22.22.2

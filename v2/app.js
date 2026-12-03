@@ -37,6 +37,7 @@ let reportDetails = {};
 // fix70：报告明细本身的"最近刷新时间"（双击 .bat 后更新），用于右上角
 let reportDetailsGeneratedAt = null;
 let unqData = null;
+let aiTaskFilter = 'all';   // fix252：AI 慧检任务筛选（all/formal/test）
 let unqLoadedAt = null;
 let unqStoreRankType = 'all'; // all | cg | self | video
 let unqStoreType = 'cg'; // cg | self | video | all
@@ -452,8 +453,10 @@ function renderReportRawAI(raw){
   const totalN = items.length;
   const qualifiedN = items.filter(_aiQualified).length;
   if(totalScore != null || totalN || raw.taskName || raw.reportTime){
+    const allPass = totalN > 0 && qualifiedN === totalN;
     out += `<div class="rd-basic" style="margin-bottom:10px">`;
-    if(totalScore != null) out += `<div class="rd-row"><span>报告总分</span><b>（满分 ${totalN} / 实际得分 ${qualifiedN}）</b></div>`;
+    if(raw.storeName) out += `<div class="rd-row" style="font-size:15px"><span>门店</span><b>${html(String(raw.storeName))}</b></div>`;
+    if(totalScore != null) out += `<div class="rd-row"><span>报告总分</span><b style="color:${allPass?'#1a9e5c':'#e0342f'};font-size:18px">${totalScore}</b>${totalN?`<span style="color:#888;font-size:12px;margin-left:6px">检查项 ${qualifiedN}/${totalN} 合格</span>`:''}</div>`;
     if(raw.taskName) out += `<div class="rd-row"><span>所属任务</span><b>${html(String(raw.taskName))}</b></div>`;
     if(raw.reportTime) out += `<div class="rd-row"><span>报告时间</span><b>${html(String(raw.reportTime))}</b></div>`;
     out += `</div>`;
@@ -3638,15 +3641,31 @@ function renderAiInspection(d){
   // 2. 组别汇总
   renderPositionCards('ai', d);
 
-  // 3. 门店分数排名及明细
+  // 3. 门店分数排名及明细（fix252：0 分门店保留、任务筛选 chips、日期列、测试徽章）
   const vsearch = ($('aiStoreRankSearch').value||'').trim().toLowerCase();
   const vstores = ai.stores || ai.rankStores || [];
+  // 任务类型筛选 chips（全部/正式任务/测试任务）
+  const hasTest = vstores.some(s=>s.testTask);
+  const chipsEl = $('aiTaskFilterChips');
+  if (chipsEl) {
+    const nTest = vstores.filter(s=>s.testTask).length;
+    const nFormal = vstores.length - nTest;
+    const opts = [
+      {k:'all', l:`全部 <b>${vstores.length}</b>`},
+      {k:'formal', l:`正式任务 <b>${nFormal}</b>`},
+      {k:'test', l:`测试任务 <b>${nTest}</b>`},
+    ];
+    chipsEl.innerHTML = opts.map(o=>
+      `<button class="chip ${aiTaskFilter===o.k?'active':''}" data-k="${o.k}">${o.l}</button>`).join('');
+    chipsEl.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{ aiTaskFilter=b.dataset.k; renderAiInspection(d); });
+    chipsEl.style.display = hasTest ? '' : 'none';
+  }
   const vrankItems = filterByPos(vstores)
-    .filter(s=>(s.score||0)>0)
+    .filter(s=> aiTaskFilter==='all' || (aiTaskFilter==='test' ? !!s.testTask : !s.testTask))
     .filter(s=>(s.storeName||'').toLowerCase().includes(vsearch))
     .sort((a,b)=> (b.score||0) - (a.score||0));
   $('aiStoreRankTable').innerHTML = `
-    <thead><tr><th>排名</th><th>门店</th><th>区域</th><th>组别</th><th>AI 巡检得分</th><th>巡检报告</th></tr></thead>
+    <thead><tr><th>排名</th><th>门店</th><th>区域</th><th>组别</th><th>报告日期</th><th>AI 巡检得分</th><th>巡检报告</th></tr></thead>
     <tbody>
       ${vrankItems.map((s,idx)=>{
         const rank = idx+1;
@@ -3657,16 +3676,17 @@ function renderAiInspection(d){
         return `
           <tr>
             <td><span class="${cls}">${rank}</span></td>
-            <td>${html(s.storeName)}</td>
+            <td>${html(s.storeName)}${s.testTask?' <span style="background:#186BEB;color:#fff;border-radius:10px;padding:1px 8px;font-size:11px">测试</span>':''}</td>
             <td>${html(s.region)}</td>
             <td>${html(s.position)}</td>
+            <td style="white-space:nowrap;color:#5a6377;font-size:12px">${html((s._date||'').slice(0,10)) || '-'}</td>
             <td class="${scoreClass(s.score)}">${s.score}</td>
             <td>${(s.reports && s.reports.length > 1)
               ? `<span class="link-btn" onclick="showStoreInspReports('AI','${encodeURIComponent(s.storeName||'')}','${encodeURIComponent(s.position||'')}')">查看报告(${s.reports.length})</span>`
               : reportLink(s, '查看报告', 'AI')}</td>
           </tr>`;
       }).join('')}
-      ${vrankItems.length===0?'<tr><td colspan="6" class="empty">无数据</td></tr>':''}
+      ${vrankItems.length===0?'<tr><td colspan="7" class="empty">无数据</td></tr>':''}
     </tbody>
   `;
 }

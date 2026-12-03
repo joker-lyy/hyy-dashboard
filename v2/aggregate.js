@@ -1250,20 +1250,22 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
   const inRangeDate = d => /^\d{4}-\d{2}-\d{2}/.test(String(d || ''))
     && String(d).slice(0, 10) >= start && String(d).slice(0, 10) <= end;
   let aiDroppedOutOfRange = 0;
-  let aiDroppedTestTask = 0;
+  let aiTestTaskCount = 0;
+  let aiDroppedNoIdx = 0;
   const isTestTask = r => /测试/.test(String((r && r.taskName) || ''));
   const scopedStores = [];
   for (const s of baselineStores) {
     const rid = String(s.reportId || '');
     const rec = aiIdx.byId[rid];
-    // fix111：AI 慧检「测试」任务报告（taskName 含"测试"，无日期无分数）不许进看板——
-    //   baseline 快照里若最新一份是测试报告（如康华店 10000000877060，快照误带 score=10），同样剔除
-    // fix115：rec 不存在也剔除——aiReports.json 是全量真实报告列表（refresh_ai_reports 每日更新），
-    //   baseline 引用了列表外的报告（如远洋城 877072，明细 taskName=测试）＝旧测试/脏数据，不许进看板
-    if (!rec || isTestTask(rec)) {
-      aiDroppedTestTask++;
+    // fix252（用户定稿）：测试任务报告也进看板（打 testTask 标记、前端可筛），不再剔除；
+    //   aiReports.json 现已全量重生成（带 reportDate/score/taskName）。
+    //   仅「baseline 引用了列表外的报告」＝脏数据仍剔除。
+    if (!rec) {
+      aiDroppedNoIdx++;
       continue;
     }
+    const testTask = isTestTask(rec);
+    if (testTask) aiTestTaskCount++;
     let use = s;
     if (rec && rec.reportDate && inRangeDate(rec.reportDate)) {
       use = { ...s, _date: String(rec.reportDate).slice(0, 10) };
@@ -1314,6 +1316,8 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       unRectifyNum: rawSafeInt(s.unRectifyNum, 0),
       reportId: s.reportId || '',
       _date: s._date || '',
+      testTask: isTestTask(rec),   // fix252：测试任务标记（前端筛选/徽章用）
+      taskName: (rec && rec.taskName) || '',
     });
   }
   if (Object.keys(buckets).length === 0) {
@@ -1326,10 +1330,13 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
 
   // 组装 regions
   const regions = Object.values(buckets).map(b => {
-    const scored = b.stores.filter(s => s.score > 0);
-    const passed = b.stores.filter(s => s.score >= 10).length;   // 10 = 通过
-    const avg = b.stores.length
-      ? Math.round((b.stores.reduce((a, s) => a + s.score, 0) / b.stores.length) * 100) / 100
+    // fix252（用户定稿）：测试任务报告可查看、可筛选，但不统计成绩——
+    //   平均分/合格率/不合格数/组别汇总全部只算正式任务（!testTask）门店。
+    const formal = b.stores.filter(s => !s.testTask);
+    const scored = formal.filter(s => s.score > 0);
+    const passed = formal.filter(s => s.score >= 10).length;   // 10 = 通过
+    const avg = formal.length
+      ? Math.round((formal.reduce((a, s) => a + s.score, 0) / formal.length) * 100) / 100
       : 0;
     const scoredAvg = scored.length
       ? Math.round((scored.reduce((a, s) => a + s.score, 0) / scored.length) * 100) / 100
@@ -1350,9 +1357,9 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       avgScore: avg,
       scoredAvg,
       hasData: true,
-      qualifiedRate: rawRate(passed, auditCount),
+      qualifiedRate: rawRate(passed, formal.length),
       submitRate,
-      unqualifiedItems: b.stores.reduce((a, s) => a + (s.isPass ? 0 : 1), 0),
+      unqualifiedItems: formal.reduce((a, s) => a + (s.isPass ? 0 : 1), 0),
       stores: b.stores,
     };
   }).sort((a, b) => (b.avgScore - a.avgScore) || (b.stores.length - a.stores.length));
@@ -1368,8 +1375,9 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       _sum: 0,
       _count: 0,
     });
-    p._sum += r.stores.reduce((a, s) => a + s.score, 0);
-    p._count += r.stores.length;
+    const formalR = r.stores.filter(s => !s.testTask);
+    p._sum += formalR.reduce((a, s) => a + s.score, 0);
+    p._count += formalR.length;
     p.inspectedCount += r.stores.length;
   }
   for (const p of Object.values(positionAgg)) {

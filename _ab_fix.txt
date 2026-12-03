@@ -1,0 +1,38 @@
+﻿agent-browser doctor
+
+Environment
+  pass  CLI version 0.27.0 (windows x86_64)
+  pass  Home directory C:\Users\Rain
+  pass  State and socket directory C:\Users\Rain\.agent-browser
+  info  Disk free check unavailable on this platform
+
+Chrome
+  pass  锟斤拷锟斤拷锟斤拷锟叫碉拷锟斤拷锟斤拷锟斤拷峄帮拷写蚩锟?at C:\Program Files\Google\Chrome\Application\chrome.exe
+  info  1 Chrome profile(s) at C:\Users\Rain\AppData\Local\Google\Chrome\User Data
+
+Daemons
+  pass  No active daemons
+
+Security
+  pass  No encryption key set (will be auto-generated on first auth save) (fixed by --fix)
+
+Providers
+  info  Browserless: BROWSERLESS_API_KEY not set
+  info  Browserbase: BROWSERBASE_API_KEY not set
+  info  Browser Use: BROWSER_USE_API_KEY not set
+  info  Kernel: KERNEL_API_KEY not set
+  info  AgentCore: no AWS credentials in env (AWS_ACCESS_KEY_ID / AWS_PROFILE)
+  info  AI_GATEWAY_API_KEY not set (chat command disabled)
+        fix: export AI_GATEWAY_API_KEY=gw_...
+
+Network
+  pass  Chrome for Testing CDN reachable (365ms, HTTP 200)
+
+Launch test
+  pass  Headless launch + about:blank in 0.86s
+
+Fixed
+  done  Generated encryption key
+
+Summary: 8 pass, 0 warn, 0 fail
+

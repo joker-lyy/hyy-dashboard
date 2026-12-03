@@ -201,6 +201,60 @@ def safe_int(v, default=0):
         return default
 
 
+# fix252：AI 慧检明细辅助——报告详情缓存 + isPass/unRectifyNum 计算
+REPORT_DETAILS_PATH = os.path.join(BASE_DIR, "data", "reportDetails.json")
+
+
+def _load_ai_detail_cache() -> Dict[str, Dict[str, Any]]:
+    """读本地明细缓存里 planType=AI 的报告（AI:rid → raw），缺失时逐份现抓后写回缓存。"""
+    cache: Dict[str, Dict[str, Any]] = {}
+    try:
+        with open(REPORT_DETAILS_PATH, encoding="utf-8") as f:
+            details = (json.load(f) or {}).get("details") or {}
+        for k, v in details.items():
+            if str(k).upper().startswith("AI:") and isinstance(v, dict) and v.get("raw"):
+                cache[str(k).split(":", 1)[1]] = v["raw"]
+    except Exception:
+        cache = {}
+    return cache
+
+
+def _ai_report_meta(token: str, rid: Any, cache: Dict[str, Dict[str, Any]]):
+    """AI 报告 → {isPass, unq}。合格=所有检查项 result 均非 0（0=不合格）；明细缺失时现抓并写回缓存。"""
+    key = str(rid or "")
+    if not key:
+        return None
+    raw = cache.get(key)
+    if raw is None:
+        try:
+            det = api.fetch_report_detail(token, rid, "AI")
+            raw = (det or {}).get("raw")
+        except Exception:
+            raw = None
+        if raw:
+            cache[key] = raw
+            try:
+                # 写回本地明细缓存，供 build_unqualified_v2 / 前端弹窗复用
+                with open(REPORT_DETAILS_PATH, encoding="utf-8") as f:
+                    doc = json.load(f)
+                details = doc.get("details") if isinstance(doc, dict) else None
+                if details is None and isinstance(doc, dict):
+                    details = doc.setdefault("details", {})
+                details[f"AI:{key}"] = {"planType": "AI", "reportId": key, "raw": raw}
+                tmp_path = REPORT_DETAILS_PATH + ".tmp"
+                with open(tmp_path, "w", encoding="utf-8") as f:
+                    json.dump(doc, f, ensure_ascii=False)
+                os.replace(tmp_path, REPORT_DETAILS_PATH)
+            except Exception:
+                pass
+    if not raw or not isinstance(raw, dict):
+        return None
+    items = raw.get("itemList") or []
+    unq = sum(1 for it in items if safe_int(it.get("result"), 1) == 0
+              or str(it.get("resultName") or "") == "不合格")
+    return {"isPass": unq == 0 and bool(items), "unq": unq}
+
+
 def days_between(start_date: str, end_date: str) -> int:
     try:
         s = datetime.datetime.strptime(start_date, "%Y-%m-%d").date()
@@ -1861,7 +1915,8 @@ def _fetch_region_ranking(type_name: str, start_date: str, end_date: str) -> Lis
                     })
 
             elif type_name == "ai":
-                # AI 慧检报告列表（fix54）。字段名以云端真实返回为准，做多候选兜底。
+                # AI 慧检报告列表（fix54，fix252 改用 startReportDate/endReportDate 真实参数）
+                cache_ai_details = _load_ai_detail_cache()
                 rows = api.fetch_ai_reports(token, start_date, end_date)
                 pos_region_stats: Dict[str, Dict[str, Any]] = {}
                 for leaf in leaves:
@@ -1872,10 +1927,11 @@ def _fetch_region_ranking(type_name: str, start_date: str, end_date: str) -> Lis
                             "stores": {},  # storeCode -> 最新报告
                         }
                 for row in rows:
+                    # fix252：接口真实字段 reportId/storeName/storeCode/orgName/taskName/reportTime/totalScore
                     region = match_region(
-                        row.get("nameLink") or row.get("storeName") or row.get("fullName") or "",
+                        row.get("orgName") or row.get("nameLink") or row.get("storeName") or "",
                         region_names)
-                    store_name = row.get("fullName") or row.get("storeName") or row.get("name") or ""
+                    store_name = row.get("storeName") or row.get("fullName") or row.get("name") or ""
                     if is_test_store(store_name):
                         continue
                     sc = str(row.get("storeCode") or row.get("code") or "").strip()
@@ -1887,20 +1943,22 @@ def _fetch_region_ranking(type_name: str, start_date: str, end_date: str) -> Lis
                         # fix225：非本组区域（角色 token 全公司泄漏）直接跳过，不再兜底建桶
                         continue
                     existing = pos_region_stats[region]["stores"].get(sc)
-                    rd = str(row.get("reportDate") or row.get("created") or row.get("createTime") or "")
-                    if existing is None or rd >= existing.get("_date", ""):
-                        score = safe_float(
-                            row.get("score") or row.get("reportScore") or row.get("avgScore")
-                            or row.get("totalScore") or row.get("point"))
-                        pos_region_stats[region]["stores"][sc] = {
-                            "_date": rd,
-                            "storeName": str(store_name).strip(),
-                            "storeCode": sc,
-                            "score": score,
-                            "isPass": bool(row.get("isPass") or row.get("status") in ("合格", "pass", "1", 1)),
-                            "unRectifyNum": safe_int(row.get("unRectifyNum") or row.get("rectifyNum")),
-                            "reportId": row.get("reportId") or row.get("id"),
-                        }
+                    rd = str(row.get("reportTime") or row.get("reportDate") or row.get("createTime") or "")
+                    if existing is not None and rd < existing.get("_date", ""):
+                        continue  # 每店保留最新一份 AI 报告（与 QSC 常规检查口径一致）
+                    rid_now = row.get("reportId") or row.get("id")
+                    # fix252：明细补 isPass / unRectifyNum（AI 列表行不带）——合格=所有检查项无不合格
+                    detail_ai = _ai_report_meta(token, rid_now, cache_ai_details)
+                    pos_region_stats[region]["stores"][sc] = {
+                        "_date": rd,
+                        "storeName": str(store_name).strip(),
+                        "storeCode": sc,
+                        "score": safe_float(row.get("totalScore") or row.get("score")
+                                            or row.get("reportScore") or row.get("avgScore")),
+                        "isPass": detail_ai["isPass"] if detail_ai else None,
+                        "unRectifyNum": detail_ai["unq"] if detail_ai else None,
+                        "reportId": rid_now,
+                    }
 
                 for rname, stats in pos_region_stats.items():
                     stores = stats["stores"]

@@ -1,0 +1,41 @@
+[after-login] url=https://hyygray.ruipos.com/welcome
+[menus] ["首页","主数据","SOP","训练","层级检核","开店筹建","满意度管理","运营协同","报表中心","系统管理","AI应用"]
+[clicked] 员工菜单, url=https://hyygray.ruipos.com/storeStaff
+[emp-leaf-count] 0
+--- REQUESTS (26) ---
+GET https://zhyy.ruipos.com/staffApprovalDetail~f71cff67.8983b9200d29faf24f4e.js body=
+GET https://zhyy.ruipos.com/staffApproval~21833f8f.8983b9200d29faf24f4e.js body=
+GET https://zhyy.ruipos.com/staffApproval~staffApprovalDetail~f71cff67.8983b9200d29faf24f4e.js body=
+GET https://zhyy.ruipos.com/static/css/staffApprovalDetail~f71cff67.160a247f.css body=
+GET https://zhyy.ruipos.com/static/css/staffApproval~21833f8f.0fb04b31.css body=
+GET https://zhyy.ruipos.com/static/css/staffApproval~staffApprovalDetail~f71cff67.95f40adb.css body=
+POST https://zhyyapp.ruipos.com/sys/web/brand/getBrandPic?version=1 body=
+POST https://zhyyapp.ruipos.com/auth/login?version=1 body={"phoneModel":"chrome 149.0.0.0","platform":"browser","loginType":"W","clientVersion":"4.0.0","timestamp":1794822845149,"sign":"42935198043d24d5ade0ddb231c4cc9b1b5e48bc9a162dd0c3f93d680fbb01e6","nonce":"AsUnXrwcYyqd39Ix","ent":"cjss","username":"888","password":"afdd0b4ad2ec172c586e2150770fbf9e"}
+GET https://hyygray.ruipos.com/staffApprovalDetail~f71cff67.4da8ba03a8ac7192d364.js body=
+GET https://hyygray.ruipos.com/staffApproval~21833f8f.4da8ba03a8ac7192d364.js body=
+GET https://hyygray.ruipos.com/staffApproval~staffApprovalDetail~f71cff67.4da8ba03a8ac7192d364.js body=
+GET https://hyygray.ruipos.com/static/css/staffApprovalDetail~f71cff67.160a247f.css body=
+GET https://hyygray.ruipos.com/static/css/staffApproval~21833f8f.a32cb388.css body=
+GET https://hyygray.ruipos.com/static/css/staffApproval~staffApprovalDetail~f71cff67.95f40adb.css body=
+POST https://hyygrayapi.ruipos.com/sys/web/brand/getBrandPic?version=1&ent=cjss body=
+POST https://hyygrayapi.ruipos.com/web/md/priv/myPriv?version=1 body=
+POST https://hyygrayapi.ruipos.com/web/appDesignPopupRecord/hasRecord?version=1 body={}
+GET https://hyygrayapi.ruipos.com/auth/moduleUed?version=1 body=
+POST https://hyygrayapi.ruipos.com/web/md/emp/shList?version=1 body=
+POST https://hyygrayapi.ruipos.com/component/find/empComponent?version=1 body={}
+POST https://hyygrayapi.ruipos.com/sys/web/brand/list?version=1 body=
+POST https://hyygrayapi.ruipos.com/web/sys/userexport/listUserExportTasks?employeeId=10000000000108&version=1 body={"pageNumber":1,"pageSize":10}
+POST https://hyygrayapi.ruipos.com/masterData/web/md/v2/my/findOneself?ent=cjss&version=1&employeeId=10000000000108&currentUserName=%E9%AB%98%E7%91%9E%E7%91%9C&employeeCode=888&currentOrganizeId=1&currentRoleId=104 body=
+POST https://hyygrayapi.ruipos.com/sys/web/brand/list?version=1 body=
+POST https://hyygrayapi.ruipos.com/web/md/role/list?version=1&search= body=
+POST https://hyygrayapi.ruipos.com/masterData/web/md/emp/pageList-new?version=1 body={"isDing":"","pageSize":10,"pageNumber":1}
+--- RESP BODIES (4) ---
+https://hyygrayapi.ruipos.com/web/md/emp/shList?version=1
+  {"data":[{"employeeName":"王玉倩","organizeId":10000000001233,"isStore":true,"entryDate":"2026-10-28","organizeName":"珠海斗门家和城店","sex":"","departureCause":"","employeeId":10000002931455,"askTimeTZ":"+08:00","employeeCode":"24672074","idcardStatus":"no","isRenewJob":false,"phone":"18315707991","currentlyPlace":"","healthCertStatus":"zc"},{"employeeName":"魏梦然","organizeId":10000002857768,"isStore":true,"entryDate":"2025-11-15","organizeName":"苍井食堂","sex":"女","departureCause":"","employeeId":10000002952691,"askTimeTZ":"+08:00","employeeCode":"77584700","idcardStatus":"zc","isRenewJob":false,"phone":"
+https://hyygrayapi.ruipos.com/web/sys/userexport/listUserExportTasks?employeeId=10000000000108&version=1
+  {"totalRow":7,"pageNumber":1,"data":[{"extension":"xls","created":"2026-09-03 22:10:41","lifespan":106,"exportName":"QSC巡检表_直营_.xls","fileUrl":"https://testhyy.ruipos.com/cjss-DEV/cosv3-ri/202609/1788444641131-10000000000108-QSC%E5%B7%A1%E6%A3%80%E8%A1%A8_%E7%9B%B4%E8%90%A5_.xls?Expires=1794909249&OSSAccessKeyId=LTAI5t86mBySpBKVbHEG2ZTa&Signature=MwgMch%2BOjMFf6hNgYpfeSQbtgJU%3D","employeeId":10000000000108,"finished":"2026-09-03 22:10:41","remark":"","upStatus":"complete","exportId":10000001352123},{"extension":"xlsx","created":"2026-08-20 14:38:51","lifespan":92,"exportName":"门店员工信息导出表.xlsx"
+https://hyygrayapi.ruipos.com/masterData/web/md/v2/my/findOneself?ent=cjss&version=1&employeeId=10000000000108&currentUserName=%E9%AB%98%E7%91%9E%E7%91%9C&employeeCode=888&currentOrganizeId=1&currentRoleId=104
+  {   "status" : 0,   "message" : "操作成功",   "data" : {     "oneself" : {       "employeeId" : 10000000000108,       "employeeName" : "高瑞瑜",       "employeeCode" : "888",       "entryDate" : "2023-04-19",       "phone" : "13828482835",       "countryCode" : "86",       "sex" : "女",       "photo" : "cjss/md/runtime/202608/1786420553010-888-uCfcgW4ZzuImJPRspH6D.JPG",       "photoUrl" : "https://testhyy.ruipos.com/cjss/md/runtime/202608/1786420553010-888-uCfcgW4ZzuImJPRspH6D.JPG?Expires=1794830049&OSSAccessKeyId=LTAI5t86mBySpBKVbHEG2ZTa&Signature=NMWhQehEwOyuc47vHFcj8nVw9IA%3D&x-oss-process=image%2F
+https://hyygrayapi.ruipos.com/masterData/web/md/emp/pageList-new?version=1
+  {   "status" : 0,   "message" : "操作成功",   "data" : {     "pageNumber" : 1,     "pageSize" : 10,     "totalPage" : 110,     "totalRow" : 1099,     "isFirstPage" : true,     "isLastPage" : false,     "data" : [ {       "organizeName" : "总经办/加盟服务部/加盟营运组/刘浩区域",       "employeeId" : 10000003053720,       "employeeName" : "王保兰",       "workStatus" : "zc",       "healthCertStatus" : "no",       "idcardStatus" : "no",       "employeeCode" : "93708057",       "phone" : "13142310021",       "countryCode" : "86",       "sex" : "",       "currentlyPlace" : "",       "fullName" : "南宁大唐天城店",       "roleName
+[done]

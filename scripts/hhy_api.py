@@ -492,42 +492,63 @@ def fetch_ai_reports(token: str, start_date: str, end_date: str) -> List[Dict[st
     实测请求路径：/statRi/web/ai/audit/report/page/list?ent=cjss&version=1
     返回行通常含 reportId / fullName / storeCode / nameLink / score / reportDate 等
     （具体字段以云端真实返回为准，聚合处做了多候选兜底）。
+    fix252（2026-12-03 实测）：接口只认 startReportDate/endReportDate（旧 startDate/endDate
+    会被静默忽略返回空/全量），返回行字段为
+      reportId / storeName / storeCode / orgName / taskName / reportTime / totalScore。
+    同时按月分段拉取（防大区间漏页）。
     """
     path = "/statRi/web/ai/audit/report/page/list?ent=cjss&version=1"
     oid = _oid(None)
-    page_size = 300
-    page_number = 1
+    page_size = 200
     all_rows = []
     seen = set()
-    while True:
-        body = {
-            "pageNumber": page_number,
-            "pageSize": page_size,
-            "startDate": start_date,
-            "endDate": end_date,
-        }
-        if oid is not None:
-            body["organizeId"] = int(oid)
-        data = post_json(token, path, body)
-        if isinstance(data, list):
-            rows = data
-        elif isinstance(data, dict):
-            rows = data.get("list") or data.get("records") or data.get("rows") or []
-        else:
-            rows = []
-        if not rows:
-            break
-        for r in rows:
-            rid = r.get("reportId") or r.get("id")
-            if rid in seen:
-                continue
-            seen.add(rid)
-            all_rows.append(r)
-        if len(rows) < page_size:
-            break
-        page_number += 1
-        if page_number > 100:
-            break
+    # 按月分段（区间可能跨多月）
+    from datetime import datetime, timedelta
+    segs = []
+    try:
+        cur = datetime.strptime(start_date, "%Y-%m-%d").replace(day=1)
+        endall = datetime.strptime(end_date, "%Y-%m-%d") + timedelta(days=1)
+    except Exception:
+        cur, endall = None, None
+    if cur and endall and (endall - cur).days > 31:
+        while cur < endall:
+            nxt = datetime(cur.year + (1 if cur.month == 12 else 0), (cur.month % 12) + 1, 1)
+            segs.append((max(cur, datetime.strptime(start_date, "%Y-%m-%d")).strftime("%Y-%m-%d"),
+                         min(nxt - timedelta(days=1), endall - timedelta(days=1)).strftime("%Y-%m-%d")))
+            cur = nxt
+    else:
+        segs = [(start_date, end_date)]
+    for s, e in segs:
+        page_number = 1
+        while True:
+            body = {
+                "pageNumber": page_number,
+                "pageSize": page_size,
+                "startReportDate": s,
+                "endReportDate": e,
+            }
+            if oid is not None:
+                body["organizeId"] = int(oid)
+            data = post_json(token, path, body)
+            if isinstance(data, list):
+                rows = data
+            elif isinstance(data, dict):
+                rows = data.get("list") or data.get("records") or data.get("rows") or []
+            else:
+                rows = []
+            if not rows:
+                break
+            for r in rows:
+                rid = r.get("reportId") or r.get("id")
+                if rid in seen:
+                    continue
+                seen.add(rid)
+                all_rows.append(r)
+            if len(rows) < page_size:
+                break
+            page_number += 1
+            if page_number > 100:
+                break
     return all_rows
 
 

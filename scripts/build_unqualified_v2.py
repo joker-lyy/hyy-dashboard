@@ -103,6 +103,12 @@ def parse_nl(nl):
     return rg, ps
 
 
+def is_test_store(name):
+    """AI 明细过滤（fix252）：与 server.is_test_store 同口径——测试门店不入 AI 条目。"""
+    n = str(name or "")
+    return ("测试" in n) or ("test" in n.lower())
+
+
 def norm_img_url(u):
     """fix123/fix151：剥 OSS 签名参数（防 GitHub Push Protection），保留 x-oss-process 缩略参数
     并确保首参数用 '?' 分隔。fix151 修复：旧版 split('?')[0] 对已被坏剥离的 URL
@@ -246,7 +252,8 @@ def meta_from_order(rid, it):
     报告日期优先 RAW_D_MAP（raw 月度汇总里的真实报告日，避免用整改单 createTime
     导致跨月区间错档）；门店/组织/类型取整改单字段。"""
     src = str(it.get("source1") or "").upper()
-    typ = src if src in ("CG", "ZJ", "SP", "FI", "ZX", "AA") else "CG"
+    # fix252：AI 稽核整改单 source1='aa' → 归到前端 AI 慧检板块（typ='AI'）
+    typ = src if src in ("CG", "ZJ", "SP", "FI", "ZX") else ("AI" if src == "AA" else "CG")
     rg, ps = parse_nl(it.get("nameLink") or "")
     return {
         "typ": typ, "rid": rid,
@@ -394,15 +401,78 @@ def main():
         n_rep3 = sum(1 for _m, its in reports.values() if any(x.get("st") == 3 for x in its))
         print(f"[fix187] 无整改单项标 st=3：{n_st3} 条，涉及 {n_rep3} 份报告")
 
-    # ---- 继承旧文件的 AI 条目（AI 无本地明细管线，保持原样） ----
+    # ---- AI 慧检条目（fix252）：从明细缓存（reportDetails.json 的 AI:rid）实时生成，
+    #      替代旧版「继承 6 月旧数据」——旧数据无图片、日期停在 6 月，页面永远空。
+    #      明细由 fetch_data.collect_report_details / server._ai_report_meta 随管线补抓。
     old = {}
     if os.path.exists(OUT_PATH):
         try:
             old = json.load(open(OUT_PATH, encoding="utf-8"))
         except Exception:
             old = {}
-    ai_entries = ((old.get("types") or {}).get("AI") or {}).get("entries") or []
-    skipped_ai_test = old.get("skippedAiTest", 0)
+    old_ai_entries = ((old.get("types") or {}).get("AI") or {}).get("entries") or []
+
+    def _ai_img_url(rel):
+        s = str(rel or "")
+        if s.startswith("http"):
+            return s
+        return "https://testhyy.oss-cn-shanghai.aliyuncs.com/" + s.lstrip("/")
+
+    ai_entries = []
+    skipped_ai_test = 0
+    seen_ai_rid = set()
+    details_dir_files = {}
+    rd_path = os.path.join(BASE, "data", "reportDetails.json")
+    try:
+        details_dir_files = ((json.load(open(rd_path, encoding="utf-8")) or {}).get("details")) or {}
+    except Exception:
+        details_dir_files = {}
+    for k, v in details_dir_files.items():
+        ku = str(k).upper()
+        if not (ku.startswith("AI:") and isinstance(v, dict) and v.get("raw")):
+            continue
+        rid = str(k).split(":", 1)[1]
+        if rid in seen_ai_rid:
+            continue
+        seen_ai_rid.add(rid)
+        raw = v["raw"] or {}
+        sn = str(raw.get("storeName") or "").strip()
+        if not sn or is_test_store(sn):
+            skipped_ai_test += len(raw.get("itemList") or [])
+            continue
+        nl = str(raw.get("orgName") or raw.get("nameLink") or "")
+        rg, ps = parse_nl(nl) if nl else ("", "")
+        if not rg:
+            rg, ps = nl or "", "培训组（直营组）"
+        for it in (raw.get("itemList") or []):
+            fail = (it.get("result") is not None and int(it.get("result")) == 0) \
+                or str(it.get("resultName") or "") == "不合格"
+            if not fail:
+                continue
+            img = [{"u": _ai_img_url(a.get("imageUrl")), "ts": a.get("captureTime") or ""}
+                   for a in (it.get("attachmentList") or []) if a.get("imageUrl")]
+            ai_entries.append({
+                "rid": rid, "sn": sn, "sc": str(raw.get("storeCode") or ""),
+                "d": str(raw.get("reportTime") or "")[:10],
+                "cat": it.get("itemName") or "", "t": it.get("itemName") or "",
+                "desc": it.get("descText") or "",
+                "img": img,
+                "st": None,  # 整改状态以 rectify 表（typ=AI）为准
+                "rg": rg, "ps": ps or "培训组（直营组）",
+            })
+    # 兜底：明细缓存里没有、旧文件里日期较新的条目保留（避免管线未跑到时 AI 板块突然清空）
+    old_kept = 0
+    latest_new = max((x["d"] for x in ai_entries), default="")
+    for x in old_ai_entries:
+        if x.get("rid") in seen_ai_rid:
+            continue
+        if str(x.get("d") or "") >= latest_new and x.get("d") >= "2026-09-01":
+            ai_entries.append(x)
+            seen_ai_rid.add(x.get("rid"))
+            old_kept += 1
+    ai_entries.sort(key=lambda x: (x["d"], x["rid"]))
+    print(f"[fix252] AI 慧检条目：明细实时生成 {len(ai_entries) - old_kept} 条 + 继承旧 {old_kept} 条"
+          f"（测试门店跳过 {skipped_ai_test} 条）")
 
     # ---- entries ----
     types = {}

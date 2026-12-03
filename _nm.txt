@@ -1,0 +1,9 @@
+﻿.bin
+playwright
+playwright-core
+.package-lock.json
+.bin
+@tencent
+agent-browser
+corepack
+npm

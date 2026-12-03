@@ -1,0 +1,47 @@
+{
+ "status": 0,
+ "message": "操作成功",
+ "data": {
+  "pageNumber": 1,
+  "pageSize": 3,
+  "totalRow": 7,
+  "totalPage": 3,
+  "offset": 0,
+  "isPage": true,
+  "lastPage": false,
+  "firstPage": true,
+  "maxSize": 100,
+  "list": [
+   {
+    "reportId": 10000003430228,
+    "storeName": "广州天河正佳广场店",
+    "storeCode": "507081",
+    "orgName": "直营组",
+    "taskName": "测试",
+    "reportTime": "2026-12-03 09:55:02",
+    "reportTimeTZ": "+08:00",
+    "totalScore": 0.0
+   },
+   {
+    "reportId": 10000003430221,
+    "storeName": "中山悦盈店",
+    "storeCode": "295290",
+    "orgName": "直营组",
+    "taskName": "测试",
+    "reportTime": "2026-12-03 09:55:02",
+    "reportTimeTZ": "+08:00",
+    "totalScore": 20.0
+   },
+   {
+    "reportId": 10000003430203,
+    "storeName": "中山远洋城店",
+    "storeCode": "295289",
+    "orgName": "直营组",
+    "taskName": "测试",
+    "reportTime": "2026-12-03 09:55:02",
+    "reportTimeTZ": "+08:00",
+    "totalScore": 10.0
+   }
+  ]
+ }
+}
