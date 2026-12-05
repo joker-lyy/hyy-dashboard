@@ -1,1 +1,1 @@
-{"success":true,"data":{"dates":["2026-11-29","2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-05"],"series":[{"name":"培训组（直营组）","data":[0,0,0,0,1,9,0]}],"kpi":{"totalCompleted":10,"totalQualified":0,"avgDailyCompleted":1.4,"qualifiedRate":0.0}},"error":null}
+{"success":true,"data":{"dates":["2026-11-30","2026-12-01","2026-12-02","2026-12-03","2026-12-04","2026-12-05","2026-12-06"],"series":[{"name":"培训组（直营组）","data":[0,0,0,1,9,0,0]}],"kpi":{"totalCompleted":10,"totalQualified":0,"avgDailyCompleted":1.4,"qualifiedRate":0.0}},"error":null}
