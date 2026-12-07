@@ -2646,6 +2646,32 @@ function renderUnqRectify(){
   if (unqRfRg !== '__all__') rows = rows.filter(x=>x.rg===unqRfRg);
   const search = ($('unqRfSearch').value||'').trim().toLowerCase();
   if (search) rows = rows.filter(x=>(x.sn+' '+(x.rg||'')).toLowerCase().includes(search));
+  // fix254（12/7）：同一门店 + 同一报告类型在所选区间内按月度合并成一行，
+  //   应整改/已整改/待整改/待审核累加，日期显示区间；不再一天一份重复刷屏。
+  {
+    const grp = new Map();
+    for (const x of rows){
+      const k = [x.sn||'', x.typ||'CG', x.rg||'', x.ps||''].join('||');
+      let g = grp.get(k);
+      if (!g){
+        g = {sn:x.sn, rg:x.rg, ps:x.ps, typ:x.typ, total:0, done:0, open:0, rev:0,
+             dmin:String(x.d||''), dmax:String(x.d||''), reports:0};
+        grp.set(k, g);
+      }
+      g.total += Number(x.total)||0;
+      g.done  += Number(x.done)||0;
+      g.open  += Number(x.open)||0;
+      g.rev   += Number(x.rev)||0;
+      g.reports += 1;
+      const dd = String(x.d||'');
+      if (dd && dd < g.dmin) g.dmin = dd;
+      if (dd && dd > g.dmax) g.dmax = dd;
+    }
+    rows = Array.from(grp.values()).map(g=>({
+      ...g,
+      d: g.dmin === g.dmax ? g.dmin : `${g.dmin} ~ ${g.dmax}`,
+    }));
+  }
   // 按整改率降序（同率按应整改项数多的在前）
   rows = rows.slice().sort((a,b)=>{
     const ra = a.total ? a.done/a.total : -1, rb = b.total ? b.done/b.total : -1;
@@ -2668,7 +2694,7 @@ function renderUnqRectify(){
   };
   $('unqRfTable').innerHTML = `
     <thead><tr>
-      <th>门店</th><th>所属区域</th><th>组别</th><th>报告生成日期</th><th>报告类型</th><th title="直营门店自检月报口径：已完成报告 ÷ 当月自然日×2">自检完成率</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
+      <th>门店</th><th>所属区域</th><th>组别</th><th>报告日期（区间）</th><th>报告类型</th><th title="直营门店自检月报口径：已完成报告 ÷ 当月自然日×2">自检完成率</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
     </tr></thead>
     <tbody>
       ${rows.map(x=>`
@@ -2683,7 +2709,7 @@ function renderUnqRectify(){
           <td>${x.done}</td>
           <td>${rateRow(x)}${stBadges(x)}</td>
         </tr>`).join('')}
-      ${rows.length===0?'<tr><td colspan="9" class="empty">当前区间/类型下暂无待整改报告</td></tr>':`<tr style="background:#f6f7fb;font-weight:700"><td colspan="6">合计（${html(tl)} · ${rows.length} 份报告）</td><td>${total}</td><td>${done}</td><td>${total?`<span style="color:${done/total>=0.8?'#1e8e3e':(done/total>=0.5?'#b8860b':'#c0392b')}">${(done/total*100).toFixed(1)}%</span>`:'-'}${stBadges({open:rows.reduce((t,x)=>t+(x.open||0),0),rev:rows.reduce((t,x)=>t+(x.rev||0),0)})}</td></tr>`}
+      ${rows.length===0?'<tr><td colspan="9" class="empty">当前区间/类型下暂无待整改报告</td></tr>':`<tr style="background:#f6f7fb;font-weight:700"><td colspan="6">合计（${html(tl)} · ${rows.length} 家门店）</td><td>${total}</td><td>${done}</td><td>${total?`<span style="color:${done/total>=0.8?'#1e8e3e':(done/total>=0.5?'#b8860b':'#c0392b')}">${(done/total*100).toFixed(1)}%</span>`:'-'}${stBadges({open:rows.reduce((t,x)=>t+(x.open||0),0),rev:rows.reduce((t,x)=>t+(x.rev||0),0)})}</td></tr>`}
     </tbody>
   `;
 }
