@@ -2668,7 +2668,7 @@ function renderUnqRectify(){
   };
   $('unqRfTable').innerHTML = `
     <thead><tr>
-      <th>门店</th><th>所属区域</th><th>组别</th><th>报告生成日期</th><th>报告类型</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
+      <th>门店</th><th>所属区域</th><th>组别</th><th>报告生成日期</th><th>报告类型</th><th title="直营门店自检月报口径：已完成报告 ÷ 当月自然日×2">自检完成率</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
     </tr></thead>
     <tbody>
       ${rows.map(x=>`
@@ -2678,11 +2678,12 @@ function renderUnqRectify(){
           <td style="white-space:nowrap;color:#5a6377">${html(x.ps||'-')}</td>
           <td style="white-space:nowrap">${html(x.d)}</td>
           <td><span class="unq-item-cat">${html((UNQ_RF_TYPES.find(t=>t.k===x.typ)||{}).l||x.typ)}</span></td>
+          <td>${selfCompletionCell(x.sn)}</td>
           <td>${x.total}</td>
           <td>${x.done}</td>
           <td>${rateRow(x)}${stBadges(x)}</td>
         </tr>`).join('')}
-      ${rows.length===0?'<tr><td colspan="8" class="empty">当前区间/类型下暂无待整改报告</td></tr>':`<tr style="background:#f6f7fb;font-weight:700"><td colspan="5">合计（${html(tl)} · ${rows.length} 份报告）</td><td>${total}</td><td>${done}</td><td>${total?`<span style="color:${done/total>=0.8?'#1e8e3e':(done/total>=0.5?'#b8860b':'#c0392b')}">${(done/total*100).toFixed(1)}%</span>`:'-'}${stBadges({open:rows.reduce((t,x)=>t+(x.open||0),0),rev:rows.reduce((t,x)=>t+(x.rev||0),0)})}</td></tr>`}
+      ${rows.length===0?'<tr><td colspan="9" class="empty">当前区间/类型下暂无待整改报告</td></tr>':`<tr style="background:#f6f7fb;font-weight:700"><td colspan="6">合计（${html(tl)} · ${rows.length} 份报告）</td><td>${total}</td><td>${done}</td><td>${total?`<span style="color:${done/total>=0.8?'#1e8e3e':(done/total>=0.5?'#b8860b':'#c0392b')}">${(done/total*100).toFixed(1)}%</span>`:'-'}${stBadges({open:rows.reduce((t,x)=>t+(x.open||0),0),rev:rows.reduce((t,x)=>t+(x.rev||0),0)})}</td></tr>`}
     </tbody>
   `;
 }
@@ -4646,6 +4647,22 @@ function loadSelfCheckAuto(){
     .catch(()=>{ window.__SELF_CHECK_AUTO_RIDS__ = new Set(); });
 }
 
+// fix253（12/7）：直营门店自检完成率（月报口径：已完成 ÷ 当月自然日×2），
+//   由 build_self_completion.py 每日生成，整改追踪明细表按门店名查表展示。
+window.__SELF_COMPLETION__ = { month:'', generatedAt:'', stores:[] };
+function loadSelfCompletion(){
+  return fetch(`${DATA_BASE}/selfCompletion.json?v=${Date.now()}`, {cache:'no-store'})
+    .then(r=> r.ok ? r.json() : {})
+    .then(json=>{ if(json && Array.isArray(json.stores)) window.__SELF_COMPLETION__ = json; })
+    .catch(()=>{});
+}
+function selfCompletionCell(sn){
+  const rows = (window.__SELF_COMPLETION__ || {}).stores || [];
+  const x = rows.find(s => s.storeName === sn);
+  if(!x) return '<span style="color:#98a2b3">-</span>';
+  return `<span title="${x.completed}/${x.expected}（${html((window.__SELF_COMPLETION__||{}).month||'')} 月报口径）" style="color:#c0392b;font-weight:700">${x.rate}%</span>`;
+}
+
 window.__toggleScMarkByRow = async function(cbEl, idx){
   const rep = (window.__curInspReports || [])[idx];
   if(!rep || !rep.mkKey){ cbEl.checked = !cbEl.checked; return; }
@@ -4877,7 +4894,9 @@ window.addEventListener('resize', ()=>{
 initDates();
 loadUnq2().catch(()=>{});   // fix191：预载整改明细（unqualified_v2.json），门店清单整改列按报告类型拆分用
 // fix195+fix250：预载自检标记（selfCheckMarks.json）+ 自动自检 rid 集（selfCheckAuto.json），聚合前就位避免首屏分数闪变
-const __scMarksReady = Promise.all([loadSelfCheckMarks().catch(()=>{}), loadSelfCheckAuto().catch(()=>{})]);
+const __scMarksReady = Promise.all([loadSelfCheckMarks().catch(()=>{}), loadSelfCheckAuto().catch(()=>{}), loadSelfCompletion().catch(()=>{})]);
+// fix253：完成率文件到位后补刷一次整改追踪表，避免首屏先显示「-」
+__scMarksReady.then(()=>{ try{ renderUnqRectify(); }catch(e){} });
 (async function boot(){
   $('loading').style.display = 'block';
   if(typeof aggregateRange === 'function'){

@@ -1030,6 +1030,42 @@ def fetch_store_complete_rate(token: str, plan_id: Any, repeat_model: str,
     return (data or {}).get("list", []) if data else []
 
 
+def fetch_zj_store_stat(token: str, start_date: str, end_date: str,
+                        organize_id: Any = None) -> List[Dict[str, Any]]:
+    """直营门店自检月报同款接口（报表中心 → 门店完成情况汇总 → storeZjStat）。
+
+    返回行含 storeName / storeCode / orgName / reportNum(已完成) /
+    shouldNum(排程应完成) / ydpReportNum(已点评) / passReportNum(合格) /
+    dpAvg(点评平均分) / completeRate / dpRate / passRate / planList。
+    organizeId 对该接口不作硬过滤，调用方需按 orgName 自行筛直营组。
+    """
+    path = "/web/ri/zj/stat/storeZjStat?version=1"
+    out: List[Dict[str, Any]] = []
+    for page in range(1, 101):
+        body = {
+            "startDate": start_date,
+            "endDate": end_date,
+            "organizeId": organize_id,
+            "planStatus": ["1", "2", "3"],
+            "storeStatus": ["zc", "ty"],
+            "templateId": None,
+            "planIds": [],
+            "pageNum": page,
+            "pageSize": 100,
+        }
+        data = post_json(token, path, body)
+        if isinstance(data, list):
+            rows = data
+            total = 0
+        else:
+            rows = (data or {}).get("data") or []
+            total = int((data or {}).get("totalRow") or 0)
+        out.extend(rows)
+        if not rows or len(rows) < 100 or (total and len(out) >= total):
+            break
+    return out
+
+
 def flatten_orgs(nodes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     """把组织树拍平为列表"""
     out = []
