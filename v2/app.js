@@ -2694,7 +2694,7 @@ function renderUnqRectify(){
   };
   $('unqRfTable').innerHTML = `
     <thead><tr>
-      <th>门店</th><th>所属区域</th><th>组别</th><th>报告日期（区间）</th><th>报告类型</th><th title="直营门店自检月报口径：已完成报告 ÷ 当月自然日×2">自检完成率</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
+      <th>门店</th><th>所属区域</th><th>组别</th><th>报告日期（区间）</th><th>报告类型</th><th title="直营门店自检月报口径：已完成 ÷ max(已完成, 当月天数×2)，封顶100%">本月完成率</th><th title="直营门店自检月报口径：已完成 ÷ max(已完成, 上月天数×2)，封顶100%">上月完成率</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
     </tr></thead>
     <tbody>
       ${rows.map(x=>`
@@ -2704,12 +2704,12 @@ function renderUnqRectify(){
           <td style="white-space:nowrap;color:#5a6377">${html(x.ps||'-')}</td>
           <td style="white-space:nowrap">${html(x.d)}</td>
           <td><span class="unq-item-cat">${html((UNQ_RF_TYPES.find(t=>t.k===x.typ)||{}).l||x.typ)}</span></td>
-          <td>${selfCompletionCell(x.sn)}</td>
+          ${selfCompletionCells(x.sn)}
           <td>${x.total}</td>
           <td>${x.done}</td>
           <td>${rateRow(x)}${stBadges(x)}</td>
         </tr>`).join('')}
-      ${rows.length===0?'<tr><td colspan="9" class="empty">当前区间/类型下暂无待整改报告</td></tr>':`<tr style="background:#f6f7fb;font-weight:700"><td colspan="6">合计（${html(tl)} · ${rows.length} 家门店）</td><td>${total}</td><td>${done}</td><td>${total?`<span style="color:${done/total>=0.8?'#1e8e3e':(done/total>=0.5?'#b8860b':'#c0392b')}">${(done/total*100).toFixed(1)}%</span>`:'-'}${stBadges({open:rows.reduce((t,x)=>t+(x.open||0),0),rev:rows.reduce((t,x)=>t+(x.rev||0),0)})}</td></tr>`}
+      ${rows.length===0?'<tr><td colspan="10" class="empty">当前区间/类型下暂无待整改报告</td></tr>':`<tr style="background:#f6f7fb;font-weight:700"><td colspan="7">合计（${html(tl)} · ${rows.length} 家门店）</td><td>${total}</td><td>${done}</td><td>${total?`<span style="color:${done/total>=0.8?'#1e8e3e':(done/total>=0.5?'#b8860b':'#c0392b')}">${(done/total*100).toFixed(1)}%</span>`:'-'}${stBadges({open:rows.reduce((t,x)=>t+(x.open||0),0),rev:rows.reduce((t,x)=>t+(x.rev||0),0)})}</td></tr>`}
     </tbody>
   `;
 }
@@ -4682,11 +4682,18 @@ function loadSelfCompletion(){
     .then(json=>{ if(json && Array.isArray(json.stores)) window.__SELF_COMPLETION__ = json; })
     .catch(()=>{});
 }
-function selfCompletionCell(sn){
-  const rows = (window.__SELF_COMPLETION__ || {}).stores || [];
-  const x = rows.find(s => s.storeName === sn);
-  if(!x) return '<span style="color:#98a2b3">-</span>';
-  return `<span title="${x.completed}/${x.expected}（${html((window.__SELF_COMPLETION__||{}).month||'')} 月报口径）" style="color:#c0392b;font-weight:700">${x.rate}%</span>`;
+function selfCompletionOne(store, mn){
+  if(!store) return '<td style="color:#98a2b3">-</td>';
+  const denom = store.expectedEff || store.expected;
+  const t = `${store.completed}/${denom}（${mn||''} 月报口径：已完成 ÷ max(已完成, 天数×2)）`;
+  const color = store.rate >= 100 ? '#1e8e3e' : (store.rate >= 80 ? '#c0392b' : '#c0392b');
+  return `<td><span title="${html(t)}" style="color:${color};font-weight:700">${store.rate}%</span></td>`;
+}
+function selfCompletionCells(sn){
+  const d = window.__SELF_COMPLETION__ || {};
+  const cur = ((d.stores||[]).find(s => s.storeName === sn));
+  const prev = (((d.previous||{}).stores||[]).find(s => s.storeName === sn));
+  return selfCompletionOne(cur, d.month) + selfCompletionOne(prev, (d.previous||{}).month);
 }
 
 window.__toggleScMarkByRow = async function(cbEl, idx){
