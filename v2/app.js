@@ -2692,6 +2692,12 @@ function renderUnqRectify(){
     if (rev>0) s += ` <span style="display:inline-block;background:#fff4e0;color:#B26A00;border-radius:4px;padding:1px 6px;font-size:11px;font-weight:600;margin-left:4px">待审核 ${rev}</span>`;
     return s;
   };
+  // fix257（12/7）：门店自检类型 → 直营自检月报清单（图2样式，10列按门店一行）。
+  //   常规QSC( CG )/视频(SP)/AI/全部类型 仍走原来的整改追踪表，完全不受影响。
+  if (unqRfType === 'ZJ'){
+    $('unqRfTable').innerHTML = renderSelfCheckRectTable(s, e);
+    return;
+  }
   $('unqRfTable').innerHTML = `
     <thead><tr>
       <th>门店</th><th>所属区域</th><th>组别</th><th>报告日期（区间）</th><th>报告类型</th><th title="直营门店自检月报口径：已完成 ÷ max(已完成, 当月天数×2)，封顶100%">本月完成率</th><th title="直营门店自检月报口径：已完成 ÷ max(已完成, 上月天数×2)，封顶100%">上月完成率</th><th>应整改项</th><th>已整改数</th><th>整改率</th>
@@ -4694,6 +4700,59 @@ function selfCompletionCells(sn){
   const cur = ((d.stores||[]).find(s => s.storeName === sn));
   const prev = (((d.previous||{}).stores||[]).find(s => s.storeName === sn));
   return selfCompletionOne(cur, d.month) + selfCompletionOne(prev, (d.previous||{}).month);
+}
+
+// fix257（12/7）：rect 页「门店自检」类型 → 直营门店自检月报清单（10列：门店/应完成份数/
+//   已完成/完成率/合格份数/合格率/平均分/应整改单数/已整改/整改率，按门店一行、平均分降序）。
+//   数据来自 selfCompletion.json（本月 stores / 上月 previous.stores，随 rect 时段切换），
+//   整改单按所选时段聚合 unqualified_v2.json 中 typ='ZJ' 的行。常规QSC/视频/AI 不受影响。
+function renderSelfCheckRectTable(s, e){
+  const d = window.__SELF_COMPLETION__ || {};
+  const prev = d.previous || {};
+  const sm = (s||'').slice(0,7);
+  // 时段决定用哪个月的自检月报数据：上月→previous，其余→当月
+  const src = (prev.month && sm === prev.month) ? prev : d;
+  const monthLabel = src.month || '';
+  // 该时段 ZJ 整改单按门店聚合（应整改单数 / 已整改）
+  const rectMap = {};
+  const allRect = (unq2State.data && unq2State.data.rectify) || [];
+  for (const r of allRect){
+    if ((r.typ||'CG') !== 'ZJ') continue;
+    const dd = (r.d||'').slice(0,10);
+    if (s && dd < s) continue;
+    if (e && dd > e) continue;
+    const sn = (r.sn||'').trim(); if(!sn) continue;
+    const o = rectMap[sn] || (rectMap[sn] = {total:0, done:0});
+    o.total += Number(r.total)||0;
+    o.done  += Number(r.done)||0;
+  }
+  let list = (src.stores||[]).slice();
+  const search = ($('unqRfSearch').value||'').trim().toLowerCase();
+  if (search) list = list.filter(x=>(x.storeName||'').toLowerCase().includes(search));
+  list.sort((a,b)=> (Number(b.avgScore)||0) - (Number(a.avgScore)||0));
+  const rc = v => v >= 100 ? '#1e8e3e' : '#c0392b';
+  const head = `<thead><tr>
+    <th>门店</th><th>应完成份数</th><th>已完成</th><th>完成率</th>
+    <th>合格份数</th><th>合格率</th><th>平均分</th>
+    <th>应整改单数</th><th>已整改</th><th>整改率</th>
+  </tr></thead>`;
+  const body = list.map(x=>{
+    const rm = rectMap[(x.storeName||'').trim()] || {total:0, done:0};
+    const rr = rm.total ? Math.round(rm.done/rm.total*1000)/10 : 0;
+    return `<tr>
+      <td style="font-weight:700;color:#1A2A4A;white-space:nowrap">${html(x.storeName)}</td>
+      <td>${x.expectedEff}</td>
+      <td>${x.completed}</td>
+      <td><span style="color:${rc(x.rate)};font-weight:700">${x.rate}%</span></td>
+      <td>${x.qualified}</td>
+      <td><span style="color:${rc(x.passRate)};font-weight:700">${x.passRate}%</span></td>
+      <td class="${Number(x.avgScore)>0?scoreClass(x.avgScore):''}">${Number(x.avgScore)>0?x.avgScore:'-'}</td>
+      <td>${rm.total}</td>
+      <td>${rm.done}</td>
+      <td>${rm.total?`<span style="color:${rc(rr)};font-weight:700">${rr}%</span>`:'-'}</td>
+    </tr>`;
+  }).join('');
+  return head + `<tbody>${body || `<tr><td colspan="10" class="empty">${html(monthLabel)} 暂无直营门店自检数据</td></tr>`}</tbody>`;
 }
 
 window.__toggleScMarkByRow = async function(cbEl, idx){
