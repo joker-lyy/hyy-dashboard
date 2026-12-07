@@ -22,11 +22,15 @@ OUT = os.path.join(BASE, "data", "selfCompletion.json")
 
 now = datetime.datetime.now()
 
-def month_bounds(y, m):
+def month_bounds(y, m, expected_override=None):
     days = calendar.monthrange(y, m)[1]
-    return f"{y:04d}-{m:02d}-01", f"{y:04d}-{m:02d}-{days:02d}", days * 2
+    exp = expected_override if expected_override is not None else days * 2
+    return f"{y:04d}-{m:02d}-01", f"{y:04d}-{m:02d}-{days:02d}", exp
 
-cur_start, cur_end, cur_expected = month_bounds(now.year, now.month)
+# 月报算法（huiyunying_daily_report）：应完成 = 已过天数 × 2（每天开店+打烊各1份）。
+#   完整历史月 = 当月天数×2（11月=60）；当月进行中 = 今天日号×2（12/07=14）。
+#   之前误用整月天数×2（12月=62）导致 12/07 已完成14 → 14/62=22.6%，与月报口径不符。
+cur_start, cur_end, cur_expected = month_bounds(now.year, now.month, now.day * 2)
 if now.month == 1:
     py, pm = now.year - 1, 12
 else:
