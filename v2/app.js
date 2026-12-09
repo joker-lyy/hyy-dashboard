@@ -445,6 +445,31 @@ function _aiQualified(it){
   const rn = String(it.resultName || '');
   return rn.includes('合格') && !rn.includes('不合');
 }
+// fix260：把 AI 检查项 standard 里的「评分标准/合格标准/不合格情况」三段说明渲染出来
+// 慧运营原始报告 standard 形如：图片内容和检测对象：…\n\n合格标准：…\n\n不合格情况：…
+function _aiStandardHtml(standard){
+  const s = String(standard || '').trim();
+  if(!s) return '';
+  const defs = [
+    {re:/^图片内容和检测对象[：:]?/, tag:'评分标准', cls:'std-score'},
+    {re:/^合格标准[：:]?/,           tag:'合格标准', cls:'std-pass'},
+    {re:/^不合格情况[：:]?/,         tag:'不合格情况', cls:'std-fail'},
+  ];
+  const parts = s.split(/\n{2,}/).map(x=>x.trim()).filter(Boolean);
+  let out = `<div class="rd-ai-standard" style="margin:6px 0 8px;padding:8px 10px;background:#f7f8fa;border-radius:6px;font-size:12px;line-height:1.7;color:#4a5366">`;
+  for(const p of parts){
+    let hit = null;
+    for(const d of defs){ const m = p.match(d.re); if(m){ hit = {d, body: p.slice(m[0].length).trim()}; break; } }
+    if(hit){
+      const color = hit.d.cls==='std-pass' ? '#1a9e5c' : (hit.d.cls==='std-fail' ? '#e0342f' : '#186BEB');
+      out += `<div style="margin:2px 0"><span style="display:inline-block;color:${color};font-weight:600;margin-right:6px">${hit.d.tag}：</span><span>${html(hit.body)}</span></div>`;
+    }else{
+      out += `<div style="margin:2px 0">${html(p)}</div>`;
+    }
+  }
+  out += `</div>`;
+  return out;
+}
 function renderReportRawAI(raw){
   const items = Array.isArray(raw.itemList) ? raw.itemList : [];
   let out = '';
@@ -475,6 +500,9 @@ function renderReportRawAI(raw){
     out += `<div class="${headCls}">📌 ${html(name)} <span class="rd-cat-sub">（满分 ${score}）</span>`;
     out += pass ? ` <span class="badge-ok">合格</span>` : ` <span class="badge-no">${html(String(it.resultName||'不合格'))}</span>`;
     out += `</div>`;
+    // fix260：评分标准 / 合格标准 / 不合格情况（来自 standard）
+    const stdHtml = _aiStandardHtml(it.standard);
+    if(stdHtml) out += stdHtml;
     // 不合格描述
     const desc = String(it.descText || '').trim();
     if(desc){
