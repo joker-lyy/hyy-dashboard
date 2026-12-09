@@ -1264,9 +1264,11 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       aiDroppedNoIdx++;
       continue;
     }
-    const testTask = isTestTask(rec);
-    if (testTask) aiTestTaskCount++;
+    // fix258：testTask/taskName 必须基于「最终采用的报告」计算。
+    //   原来在循环开头用 rec 判断，但下面 else-if 分支可能换成区间内的另一份报告 nx，
+    //   且 rec 是上个循环的局部变量——第二个循环再引用它会抛 ReferenceError，把整个 AI 聚合干掉。
     let use = s;
+    let finalRec = rec;
     if (rec && rec.reportDate && inRangeDate(rec.reportDate)) {
       use = { ...s, _date: String(rec.reportDate).slice(0, 10) };
     } else if (rec && rec.reportDate) {
@@ -1275,6 +1277,7 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
         .sort((a, b) => String(b.reportDate).localeCompare(String(a.reportDate)));
       if (cands.length) {
         const nx = cands[0];
+        finalRec = nx;
         use = { ...s, reportId: nx.reportId, _date: String(nx.reportDate).slice(0, 10),
           score: (nx.score != null && !isNaN(Number(nx.score))) ? Number(nx.score) : rawSafeFloat(s.score, 0),
           isPass: (nx.isPass != null) ? !!nx.isPass : !!s.isPass };
@@ -1283,7 +1286,9 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
         continue;   // 该店区间内没有 AI 报告 → 不计入本月
       }
     }
-    scopedStores.push(use);
+    const testTask = isTestTask(finalRec);
+    if (testTask) aiTestTaskCount++;
+    scopedStores.push({ ...use, testTask, taskName: (finalRec && finalRec.taskName) || '' });
   }
 
   // 按 (position, region) 分桶
@@ -1316,8 +1321,8 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       unRectifyNum: rawSafeInt(s.unRectifyNum, 0),
       reportId: s.reportId || '',
       _date: s._date || '',
-      testTask: isTestTask(rec),   // fix252：测试任务标记（前端筛选/徽章用）
-      taskName: (rec && rec.taskName) || '',
+      testTask: !!s.testTask,      // fix258：从 scopedStores 带上（原 isTestTask(rec) 越界引用 → ReferenceError）
+      taskName: s.taskName || '',
     });
   }
   if (Object.keys(buckets).length === 0) {
