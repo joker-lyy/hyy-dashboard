@@ -147,7 +147,7 @@ function reportLink(item, label, planType){
   const sid = encodeURIComponent(String(item.signId || ''));
   const sn = encodeURIComponent(item.storeName || item.store || '');
   const rg = encodeURIComponent(item.region || '');
-  const rd = encodeURIComponent(item.reportDate || item.lastDate || '');
+  const rd = encodeURIComponent(item.reportDate || item.lastDate || item._date || '');
   const sc = (item.score != null) ? item.score : (item.avgScore != null ? item.avgScore : '');
   const ip = item.isPass === true ? 1 : (item.isPass === false ? 0 : -1);
   // fix75：调试日志（用户点视频巡检报告无反应时方便定位）
@@ -3614,7 +3614,7 @@ function showAiRegionStores(region, position){
     `未巡检：<b style="color:#c0392b">${uninspected}</b> 家`;
   // fix109：与自检门店清单统一格式（10 列，平均分降序）
   const list = stores.slice().sort((a,b)=> (Number(b.score) || 0) - (Number(a.score) || 0));
-  $('regionModalTable').innerHTML = renderUniformStoreRows(list, 'AI');
+  $('regionModalTable').innerHTML = renderUniformStoreRows(list, 'AI', true);
   $('regionModal').classList.add('active');
 }
 
@@ -4302,7 +4302,7 @@ function scheduleRectRepaint(paint){
 // fix109：统一门店清单格式——门店/应完成份数/已完成/完成率/合格份数/合格率/平均分/应整改单数/已整改/整改率，平均分降序
 // kind: 'CG'|'SP' → 有 reportCount/sumCount/normalCount/needRectify/rectified
 //       'AI' → 只有 score/isPass/unRectifyNum/reportId
-function renderUniformStoreRows(list, kind){
+function renderUniformStoreRows(list, kind, withReport){
   const head = `
     <thead><tr>
       <th>门店</th><th>应完成份数</th><th>已完成</th><th>完成率</th>
@@ -4350,7 +4350,7 @@ function renderUniformStoreRows(list, kind){
     }
     return `
       <tr>
-        <td>${html(s.storeName)}</td>
+        <td>${withReport && kind === 'AI' ? reportLink(s, s.storeName || s.store, 'AI') : html(s.storeName)}</td>
         <td>${exp}</td>
         <td>${cmp}</td>
         <td>${rateTxt(compRate, compRate != null)}</td>
