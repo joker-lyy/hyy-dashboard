@@ -5749,6 +5749,30 @@ window.sharePng = async function (mode) {
       /* 照片补挂 crossorigin，尽量让 html2canvas 能把 OSS 图画进画布 */
       box.querySelectorAll("img").forEach(im => { try { im.crossOrigin = "anonymous"; } catch(e){} });
     }
+    /* fix261：照片用 loading=lazy + 跨域 OSS，html2canvas 克隆文档时重新加载跨域图常失败 →
+       长图里照片位置留白。截图前把每张 img 用 fetch 转成 dataURL(内联) 再替换 src，
+       彻底绕开跨域/懒加载，确保照片进画布。OSS 已返回 CORS:*，fetch 可行。 */
+    const _imgs = Array.from(target.querySelectorAll("img"));
+    await Promise.all(_imgs.map(async im => {
+      const src = im.getAttribute("src") || "";
+      if (!src || src.startsWith("data:")) return;
+      try {
+        // 加随机 query 绕过浏览器里已缓存的非 CORS 版本（否则命中旧缓存被 CORS 拒）
+        const bust = src + (src.includes("?") ? "&" : "?") + "_cb=" + Date.now();
+        const resp = await fetch(bust, { mode: "cors", cache: "no-store" });
+        if (!resp.ok) return;
+        const blob = await resp.blob();
+        const dataUrl = await new Promise((res, rej) => {
+          const fr = new FileReader();
+          fr.onload = () => res(fr.result);
+          fr.onerror = rej;
+          fr.readAsDataURL(blob);
+        });
+        im.src = dataUrl;
+        try { im.removeAttribute("crossorigin"); } catch (e) {}
+        try { im.loading = "eager"; } catch (e) {}
+      } catch (e) { /* 单张失败不影响其它，保留原 src */ }
+    }));
     const tabEl = document.querySelector("#mainTabs .tab.active");
     const title = isModal ? ((modal.querySelector(".modal-header h2, .modal-header h3, h2, h3") || {}).textContent || "巡检报告明细") : ((tabEl && tabEl.textContent.trim()) || "慧运营巡店看板");
     let canvas;
