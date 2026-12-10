@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 20,
- "generatedAt": "2026-12-10 11:02:57",
+ "generatedAt": "2026-12-10 14:07:02",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -22,12 +22,12 @@
   {
    "storeName": "中山康华店",
    "storeCode": "295274",
-   "completed": 20,
+   "completed": 21,
    "expected": 20,
-   "expectedEff": 20,
+   "expectedEff": 21,
    "reviewed": 18,
    "qualified": 18,
-   "dpRate": 90.0,
+   "dpRate": 85.7,
    "passRate": 100.0,
    "avgScore": 97.0,
    "rate": 100.0
@@ -35,15 +35,15 @@
   {
    "storeName": "中山黄圃店",
    "storeCode": "295272",
-   "completed": 19,
+   "completed": 20,
    "expected": 20,
    "expectedEff": 20,
    "reviewed": 17,
    "qualified": 17,
-   "dpRate": 89.5,
+   "dpRate": 85.0,
    "passRate": 100.0,
    "avgScore": 93.3,
-   "rate": 95.0
+   "rate": 100.0
   },
   {
    "storeName": "广州佳润广场店",
@@ -87,28 +87,28 @@
   {
    "storeName": "珠海横琴励骏庞都广场店",
    "storeCode": "596675",
-   "completed": 17,
+   "completed": 18,
    "expected": 20,
    "expectedEff": 20,
    "reviewed": 16,
    "qualified": 15,
-   "dpRate": 94.1,
+   "dpRate": 88.9,
    "passRate": 93.8,
    "avgScore": 90.0,
-   "rate": 85.0
+   "rate": 90.0
   },
   {
    "storeName": "中山远洋城店",
    "storeCode": "295289",
-   "completed": 16,
+   "completed": 17,
    "expected": 20,
    "expectedEff": 20,
    "reviewed": 15,
    "qualified": 15,
-   "dpRate": 93.8,
+   "dpRate": 88.2,
    "passRate": 100.0,
    "avgScore": 100.0,
-   "rate": 80.0
+   "rate": 85.0
   },
   {
    "storeName": "广州天河正佳广场店",
