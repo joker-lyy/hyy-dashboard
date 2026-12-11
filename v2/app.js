@@ -4478,7 +4478,7 @@ function showSelfRegionStores(region, position){
     $('regionModalTable').innerHTML = `
     <thead><tr>
       <th>门店</th><th>应完成(周)</th><th>已完成</th><th style="min-width:180px">完成进度</th>
-      <th>合格份数</th><th>平均分</th><th>最近周检</th>
+      <th>合格份数</th><th>平均分</th><th style="min-width:200px">周检报告（点击查看）</th>
     </tr></thead>
     <tbody>
       ${list.map(s=>{
@@ -4487,6 +4487,18 @@ function showSelfRegionStores(region, position){
         const done = cmp >= weekExpectedPerStore;
         const barColor = done ? '#16a34a' : (pct >= 50 ? '#f59e0b' : '#ef4444');
         const avg = s.weekScoreCount > 0 ? s.weekScore : '-';
+        // fix264：列出该店每一份周检报告，可点击查看详情
+        const wkReps = (s.reports || []).filter(r => String(r.tn || '').indexOf('周检') >= 0);
+        const repLinks = wkReps.length ? wkReps.map(r=>{
+          const unreviewed = (r.ps === '未点评') || (r.s == null || isNaN(r.s));
+          const scoreTxt = (r.s == null || isNaN(r.s)) ? (r.ps || '未点评') : r.s;
+          const link = unreviewed
+            ? `<span style="color:#bbb">${r.d}（未点评）</span>`
+            : r.rid
+            ? reportLink({ reportId: r.rid, signId: r.sid, storeName: s.storeName, region: rname, reportDate: r.d, score: r.s, isPass: r.pass }, `${r.d}（${scoreTxt}分）`, 'ZJ')
+            : `<a class="report-link" href="${HYY_WEB_BASE}/selfTestReport-details?beFrom=${encodeURIComponent('自检报告')}&planType=ZJ" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer" style="text-decoration:underline">${r.d}（${scoreTxt}分）</a>`;
+          return `<div style="margin:2px 0">${link}</div>`;
+        }).join('') : '<span style="color:#999">暂无周检报告</span>';
         return `
           <tr>
             <td>${html(s.storeName)}</td>
@@ -4502,7 +4514,7 @@ function showSelfRegionStores(region, position){
             </td>
             <td>${s.weekPass || 0}</td>
             <td class="${avg>0?scoreClass(avg):''}">${avg>0?avg:'-'}</td>
-            <td>${s.latestWeekDate || '-'}</td>
+            <td style="text-align:left">${repLinks}</td>
           </tr>
         `;
       }).join('')}
