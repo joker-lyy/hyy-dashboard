@@ -258,6 +258,14 @@ function dailyExpectedSplit(generatedAtUtc, startDateStr, endDateStr) {
   return res;
 }
 
+/* fix263：周检应完成周数——周检每周 1 份（"一周内完成"），区间内经过的周数（不足一周按 1 周算）。
+   例：区间 12/01~12/11 = 11 天 → 2 周；整月 31 天 → 5 周。无需按刷新小时分档（周内任意时间完成均算） */
+function weeklyExpectedCount(startDateStr, endDateStr) {
+  if (!startDateStr || !endDateStr) return 1;
+  const days = Math.max(1, Math.round((new Date(endDateStr) - new Date(startDateStr)) / 86400000) + 1);
+  return Math.max(1, Math.ceil(days / 7));
+}
+
 /* ---------------- 月份文件加载 ---------------- */
 async function loadRawIndex() {
   if (rawIndexCache) return rawIndexCache;
@@ -664,6 +672,8 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
   const perSplit = dailyExpectedSplit(effGeneratedAt, start, end);
   const perStoreKd = perSplit.kd;
   const perStoreDy = perSplit.dy;
+  // fix263：周检应完成 = 门店数 × 区间内周数（每店每周 1 份）
+  const perStoreWeek = weeklyExpectedCount(start, end);
   const storeBuckets = {};
   const zjCategoryAgg = {};
   // fix39：整改单聚合（第二阶段见下方 —— rectifyMap 在 storeBuckets 完成后再按"门店名"反查 region）
@@ -701,11 +711,27 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
         const b = storeBuckets[key] || (storeBuckets[key] = {
           position: posLabel, region, storeCode: rep.sc, storeName: sname,
           completed: 0, kaidian: 0, dayan: 0, qualified: 0, unqualified: 0,
+          // fix263：周检单独计数（不计入开店/打烊基数，避免完成率虚高）
+          week: 0, wkTotal: 0, wkCnt: 0, wkPass: 0, wkUnq: 0,
           // fix238：开店/打烊各自得分与合格统计
           kdTotal: 0, kdCnt: 0, dyTotal: 0, dyCnt: 0, kdPass: 0, kdUnq: 0, dyPass: 0, dyUnq: 0,
           totalScore: 0, scoreCount: 0, latestDate: '', reportId: '', signId: '',
           reports: [],  // fix46：存该店所有自检报告，弹窗"查看报告(N)"用
         });
+        // fix263：周检（门店周检）单独归档——不计入 completed/qualified/totalScore 基数
+        //（完成率分母只含每天开店+打烊；周检每周 1 份单独统计，避免基数混淆导致完成率虚高）
+        if (String(rep.tn || '').indexOf('周检') >= 0) {
+          b.week++;
+          const wsc = rep.s;
+          const wscNum = (wsc != null && wsc !== '' && wsc !== '未点评' && wsc !== '未评') ? Number(wsc) : null;
+          const wscValid = wscNum != null && !isNaN(wscNum);
+          if (wscValid) { b.wkTotal += wscNum; b.wkCnt++; }
+          if (rep.pass) b.wkPass++; else if (String(rep.ps || '') === '不合格') b.wkUnq++;
+          if (rep.d >= (b.latestWeekDate || '')) b.latestWeekDate = rep.d;
+          if (rep.d >= b.latestDate) { b.latestDate = rep.d; b.reportId = rep.rid || ''; b.signId = rep.sid || ''; }
+          b.reports.push({ d: rep.d, tn: rep.tn || '', pass: !!rep.pass, ps: rep.ps || '', s: wscValid ? wscNum : null, rid: rep.rid || '', sid: rep.sid || '' });
+          continue;
+        }
         b.completed++;
         totalCompleted++;
         // fix31/fix34：先解析分数（排除"未点评"），0 分也计入
@@ -802,6 +828,12 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
     completed: b.completed,
     kaidian: b.kaidian,
     dayan: b.dayan,
+    // fix263：周检门店级统计
+    week: b.week,
+    weekScore: b.wkCnt ? Math.round((b.wkTotal / b.wkCnt) * 100) / 100 : 0,
+    weekScoreCount: b.wkCnt,
+    weekPass: b.wkPass, weekUnq: b.wkUnq,
+    latestWeekDate: b.latestWeekDate || '',
     // fix238：门店级开店/打烊分数与合格
     kaidianScore: b.kdCnt ? Math.round((b.kdTotal / b.kdCnt) * 100) / 100 : 0,
     kaidianScoreCount: b.kdCnt,
@@ -907,6 +939,15 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
       kaidianCompleted: r.stores.reduce((a, s) => a + rawSafeInt(s.kaidian), 0),
       dayanExpected: storeCount * perStoreDy,
       dayanCompleted: r.stores.reduce((a, s) => a + rawSafeInt(s.dayan), 0),
+      // fix263：周检区域汇总（应完成=门店数×区间周数；进度=每店已完成/应完成周数）
+      weekExpected: storeCount * perStoreWeek,
+      weekCompleted: r.stores.reduce((a, s) => a + rawSafeInt(s.week), 0),
+      weekAvgScore: (() => {
+        const ss = r.stores.filter(s => s.weekScoreCount > 0);
+        return ss.length ? Math.round((ss.reduce((a, s) => a + s.weekScore, 0) / ss.length) * 100) / 100 : 0;
+      })(),
+      weekQualified: r.stores.reduce((a, s) => a + (s.weekPass || 0), 0),
+      weekUnqualified: r.stores.reduce((a, s) => a + (s.weekUnq || 0), 0),
       // fix238：开店/打烊区域平均分（按有分数的门店平均，与 avgScore 同口径）与合格份数
       kaidianAvgScore: (() => {
         const ss = r.stores.filter(s => s.kaidianScoreCount > 0);
@@ -990,6 +1031,9 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
       kaidianCompleted: p.stores.reduce((a, s) => a + rawSafeInt(s.kaidian), 0),
       dayanExpected: storeCount * perStoreDy,
       dayanCompleted: p.stores.reduce((a, s) => a + rawSafeInt(s.dayan), 0),
+      // fix263：周检组别汇总
+      weekExpected: storeCount * perStoreWeek,
+      weekCompleted: p.stores.reduce((a, s) => a + rawSafeInt(s.week), 0),
       qualified,
       unqualified,
       scoreCount,
@@ -1037,6 +1081,10 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
     monthLabel: start.slice(0, 7),
     // 兼容旧调用方：保留 days 字段（按"完整天 × 2 / 2 = 完整天"估算，仅作为 fallback）
     days: perStoreExpected || 1,
+    // fix263：区间起止 + 周检每店应完成周数（前端门店清单进度条用）
+    rangeStart: start,
+    rangeEnd: end,
+    weekPerStore: perStoreWeek,
     totalAvgScore: totalScoreCount ? Math.round((totalScoreSum / totalScoreCount) * 100) / 100 : 0,
     totalReviewRate: rawRate(totalScoreCount, totalCompleted),
     totalSubmitRate: 0,

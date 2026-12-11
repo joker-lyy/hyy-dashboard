@@ -2982,11 +2982,12 @@ function regionsForActivePos(){
 function renderSelfInspection(d){
   const self = d.selfInspection || {};
 
-  // 1. 区域汇总（fix238：报告类型筛选——全部 / 门店开店自检 / 打烊检查）
+  // 1. 区域汇总（fix238：报告类型筛选——全部 / 门店开店自检 / 打烊检查 / fix263 周检）
   const typeBtns = [
     {k:'__all__', l:'全部（门店自检）'},
     {k:'kaidian', l:'门店开店自检'},
     {k:'dayan',   l:'打烊检查'},
+    {k:'week',    l:'周检'},
   ];
   const typeFilterEl = $('selfRegionTypeFilter');
   typeFilterEl.innerHTML = typeBtns.map(t =>
@@ -2999,12 +3000,13 @@ function renderSelfInspection(d){
     };
   });
   const ty = selfRegionTypeFilter;
-  const tyLabel = {'__all__':'门店自检','kaidian':'门店开店自检','dayan':'打烊检查'}[ty];
+  const tyLabel = {'__all__':'门店自检','kaidian':'门店开店自检','dayan':'打烊检查','week':'周检'}[ty];
   const titleEl = $('selfRegionTitle');
   if (titleEl) titleEl.textContent = '区域汇总 · ' + tyLabel;
-  const isKd = ty === 'kaidian', isDy = ty === 'dayan';
-  // 按所选类型取数（全部=原口径）
+  const isKd = ty === 'kaidian', isDy = ty === 'dayan', isWk = ty === 'week';
+  // 按所选类型取数（全部=原口径；fix263 周检=week* 专用字段）
   const pick = (r, base, kd, dy) => isKd ? kd : (isDy ? dy : base);
+  const pickWk = (r, wk) => isWk ? wk : null;
 
   buildPosFilter('selfRegionPosFilter', ()=>renderSelfInspection(d));
   const regionItems = filterByPos(self.regions || []);
@@ -3012,7 +3014,7 @@ function renderSelfInspection(d){
   // fix38：按区域平均分降序，无平均分（-）排最后；同分按区域名兜底
   const rfiltered = regionItems
     .map(r=>{
-      const sc = pick(r, r.avgScore, r.kaidianAvgScore, r.dayanAvgScore);
+      const sc = isWk ? r.weekAvgScore : pick(r, r.avgScore, r.kaidianAvgScore, r.dayanAvgScore);
       const hasScore = sc != null && sc > 0;
       return {r, hasScore, score: hasScore ? sc : -1};
     })
@@ -3042,14 +3044,14 @@ function renderSelfInspection(d){
           ? r.completionRate
           : (r.expected > 0 ? Math.round((r.completed||0) / r.expected * 1000) / 10 : 0);
         // fix36：区域平均分 = 该区域有得分的门店各自平均分的平均（aggregate.js 已算）
-        const regionAvgRaw = pick(r, r.avgScore, r.kaidianAvgScore, r.dayanAvgScore);
+        const regionAvgRaw = isWk ? r.weekAvgScore : pick(r, r.avgScore, r.kaidianAvgScore, r.dayanAvgScore);
         const regionAvg = (regionAvgRaw != null && regionAvgRaw > 0) ? regionAvgRaw : '-';
         const regionAvgCls = (regionAvg !== '-') ? scoreClass(regionAvg) : '';
-        // fix238：分档指标（全部=原口径）
-        const vExpected = pick(r, r.expected, r.kaidianExpected, r.dayanExpected);
-        const vCompleted = pick(r, r.completed, r.kaidianCompleted, r.dayanCompleted);
-        const vQualified = pick(r, r.qualified||0, r.kaidianQualified||0, r.dayanQualified||0);
-        const vUnq = pick(r, r.unqualified||0, r.kaidianUnqualified||0, r.dayanUnqualified||0);
+        // fix238：分档指标（全部=原口径）；fix263：周检=week* 专用字段
+        const vExpected = isWk ? r.weekExpected : pick(r, r.expected, r.kaidianExpected, r.dayanExpected);
+        const vCompleted = isWk ? r.weekCompleted : pick(r, r.completed, r.kaidianCompleted, r.dayanCompleted);
+        const vQualified = isWk ? (r.weekQualified||0) : pick(r, r.qualified||0, r.kaidianQualified||0, r.dayanQualified||0);
+        const vUnq = isWk ? (r.weekUnqualified||0) : pick(r, r.unqualified||0, r.kaidianUnqualified||0, r.dayanUnqualified||0);
         const vRate = (vQualified + vUnq) > 0 ? vQualified / (vQualified + vUnq) : 0;
         const vCompletion = vExpected > 0 ? Math.round((vCompleted||0) / vExpected * 1000) / 10 : 0;
         return `
@@ -4430,12 +4432,16 @@ function showVideoRegionStores(region, position){
 function showSelfRegionStores(region, position){
   const rname = decodeURIComponent(region || '');
   const pname = decodeURIComponent(position || '');
+  const isWeekMode = (typeof selfRegionTypeFilter !== 'undefined' && selfRegionTypeFilter === 'week');
   const rows = (appData.selfInspection.regions || []).filter(r=>r.region===rname && r.position===pname);
   if(!rows.length){
     alert('该区域暂无自检门店数据');
     return;
   }
   const monthLabel = (appData.selfInspection || {}).monthLabel || '本月';
+  // fix263：周检应完成周数（aggregate 输出 weekPerStore=区间周数；旧数据兜底按区间天数算）
+  const si0 = appData.selfInspection || {};
+  const weekExpectedPerStore = si0.weekPerStore || Math.max(1, Math.ceil(((new Date(si0.rangeEnd||0) - new Date(si0.rangeStart||0)) / 86400000 + 1) / 7)) || 1;
 
   // 同一门店可能来自多个自检任务，按 storeCode 去重
   const seen = new Set();
@@ -4446,12 +4452,17 @@ function showSelfRegionStores(region, position){
     seen.add(k);
     list.push(s);
   }));
-  list.sort((a,b)=>
-    ((b.avgScore||0) - (a.avgScore||0)) ||
-    ((b.monthCompleted||0)>0 ? 1:0) - ((a.monthCompleted||0)>0 ? 1:0) ||
-    (b.completed||0)-(a.completed||0) ||
-    String(a.storeName||'').localeCompare(String(b.storeName||''),'zh')
-  );
+  list.sort((a,b)=>{
+    if (isWeekMode) {
+      return (b.week||0)-(a.week||0) ||
+        ((b.avgScore||0) - (a.avgScore||0)) ||
+        String(a.storeName||'').localeCompare(String(b.storeName||''),'zh');
+    }
+    return ((b.avgScore||0) - (a.avgScore||0)) ||
+      ((b.monthCompleted||0)>0 ? 1:0) - ((a.monthCompleted||0)>0 ? 1:0) ||
+      (b.completed||0)-(a.completed||0) ||
+      String(a.storeName||'').localeCompare(String(b.storeName||''),'zh');
+  });
 
   const total = rows[0].storeCount || list.length;
   const enrolled = list.length;
@@ -4459,7 +4470,48 @@ function showSelfRegionStores(region, position){
   regionModalSnapshot();$('regionModalTitle').textContent = `${rname} · 自检门店清单`;
   // fix35：删除「已提交/未提交/区间内提交」一行，只保留组别和门店统计
   $('regionModalSub').innerHTML =
-    `组别：${html(pname)}　区域门店总数：${total}　参与自检任务：${enrolled}`;
+    `组别：${html(pname)}　区域门店总数：${total}　参与自检任务：${enrolled}` +
+    (isWeekMode ? `　<span style="color:#2563eb">本周检口径：每店每周 1 份，区间共 ${weekExpectedPerStore} 周</span>` : '');
+
+  if (isWeekMode){
+    // fix263：周检模式——每店完成进度（应完成周数 / 已完成 / 进度条）
+    $('regionModalTable').innerHTML = `
+    <thead><tr>
+      <th>门店</th><th>应完成(周)</th><th>已完成</th><th style="min-width:180px">完成进度</th>
+      <th>合格份数</th><th>平均分</th><th>最近周检</th>
+    </tr></thead>
+    <tbody>
+      ${list.map(s=>{
+        const cmp = s.week || 0;
+        const pct = weekExpectedPerStore > 0 ? Math.min(100, Math.round(cmp / weekExpectedPerStore * 1000) / 10) : 0;
+        const done = cmp >= weekExpectedPerStore;
+        const barColor = done ? '#16a34a' : (pct >= 50 ? '#f59e0b' : '#ef4444');
+        const avg = s.weekScoreCount > 0 ? s.weekScore : '-';
+        return `
+          <tr>
+            <td>${html(s.storeName)}</td>
+            <td>${weekExpectedPerStore}</td>
+            <td>${cmp}</td>
+            <td>
+              <div style="display:flex;align-items:center;gap:8px">
+                <div style="flex:1;height:10px;background:#e5e7eb;border-radius:5px;overflow:hidden">
+                  <div style="width:${pct}%;height:100%;background:${barColor};border-radius:5px;transition:width .4s"></div>
+                </div>
+                <span class="${rateClass(pct)}" style="min-width:52px;text-align:right">${pct}%</span>
+              </div>
+            </td>
+            <td>${s.weekPass || 0}</td>
+            <td class="${avg>0?scoreClass(avg):''}">${avg>0?avg:'-'}</td>
+            <td>${s.latestWeekDate || '-'}</td>
+          </tr>
+        `;
+      }).join('')}
+      ${list.length===0?'<tr><td colspan="7" class="empty">该区域暂无参与周检的门店</td></tr>' : ''}
+    </tbody>
+  `;
+    $('regionModal').classList.add('active');
+    return;
+  }
 
   const paint191 = ()=>{ $('regionModalTable').innerHTML = `
     <thead><tr>
@@ -5620,6 +5672,14 @@ function renderPositionCards(type, d){
           <div><span class="pv">${avgScore || '-'}</span><span class="pl">平均分</span></div>
           <div><span class="pv">${unq}</span><span class="pl">不合格项</span></div>
           <div><span class="pv">${qRate}%</span><span class="pl" title="${type === 'regular' ? '合格店数 ÷ 已巡检店数（按门店分数达标）' : ''}">${type === 'regular' ? '门店合格率' : '合格率'}${type === 'regular' && passLineOf(p.position) != null ? `<span class="pass-line-tag" title="单店达标 ${passLineOf(p.position)} 分">≥${passLineOf(p.position)}分</span>` : ''}</span></div>
+          ${type === 'regular' ? (() => {
+            // fix263：整改率=按组别下属区域汇总（positions 层无整改字段，区域层有）
+            const rs = (d.regions || []).filter(rr => rr.position === p.position);
+            const yzg = rs.reduce((a, rr) => a + (rr.rectified || 0), 0);
+            const tot = yzg + rs.reduce((a, rr) => a + (rr.needRectify || 0), 0);
+            const rr2 = tot > 0 ? Math.round(yzg / tot * 1000) / 10 : 0;
+            return `<div><span class="pv ${tot > 0 ? rateClass(rr2) : ''}">${tot > 0 ? rr2 + '%' : '-'}</span><span class="pl" title="已整改 ÷ 应整改（整改单累计口径）">整改率</span></div>`;
+          })() : ''}
           <div><span class="pv">${regionList.length}</span><span class="pl">区域数</span></div>
         </div>
         <div class="reg-tags">${visible.map(r=>`<span class="reg-tag">${html(r)}</span>`).join('')}${more}</div>
