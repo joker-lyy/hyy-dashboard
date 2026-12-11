@@ -175,10 +175,16 @@ def match_region(org_name_link: str, region_names) -> str:
     return parts[-1]
 
 
+# fix265：已关店名单——不参与任何统计（正佳广场店已关店，用户 12/11 确认）
+CLOSED_STORES = {"广州天河正佳广场店"}
+
+
 def is_test_store(name: str) -> bool:
-    """过滤测试/已删除门店"""
+    """过滤测试/已删除门店 + 已关店门店"""
     if not name:
         return False
+    if str(name).strip() in CLOSED_STORES:
+        return True
     name_lower = name.lower()
     return any(k in name_lower for k in ["测试", "删除"])
 

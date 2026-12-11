@@ -113,9 +113,12 @@ function storePassRate(stores, posLabel) {
   const ok = list.filter(s => rawSafeFloat(s.score, 0) >= line).length;
   return Math.round((ok / list.length) * 1000) / 10;
 }
+// fix265：已关店名单——不参与任何统计（正佳广场店已关店，用户 12/11 确认）
+const CLOSED_STORES = ['广州天河正佳广场店'];
 function rawIsTestStore(name) {
   if (!name) return false;
   const s = String(name);
+  if (CLOSED_STORES.indexOf(s.trim()) >= 0) return true;
   return s.indexOf('测试') >= 0 || s.indexOf('删除') >= 0;
 }
 // 镜像 server.py 的 match_region：从右往左找组织树里真实存在的区域名
@@ -607,7 +610,13 @@ function aggregateRegular(months, start, end, baselineStoreMap) {
     // fix106: 门店数口径=在营且非测试（data.json 基线已是该口径），raw leaves 是全量口径（含停业/测试）仅作兜底
     const baselineCount = (baselineStoreMap && baselineStoreMap[posLabel]) || 0;
     const leavesCount = leaves.reduce((a, l) => a + rawSafeInt(l.currentStoreCount), 0);
-    const storeCount = baselineCount > 0 ? baselineCount : (leavesCount > 0 ? leavesCount : 0);
+    // fix265：已关店扣减（组织树 leaves 若仍含关店门店，从门店数中扣除；平台已剔除则自动为 0）
+    const closedPosCount = leaves.reduce((a, l) => {
+      const arr = Array.isArray(l.leaves) ? l.leaves : [];
+      return a + arr.filter(n => CLOSED_STORES.indexOf(String(typeof n === 'string' ? n : (n && n.name) || '').trim()) >= 0).length;
+    }, 0);
+    let storeCount = baselineCount > 0 ? baselineCount : (leavesCount > 0 ? leavesCount : 0);
+    storeCount = Math.max(0, storeCount - closedPosCount);
     totalStoreCount += storeCount;
     const posItems = posStores.reduce((a, s) => a + rawSafeInt(s.sumCount), 0);
     const posNormal = posStores.reduce((a, s) => a + rawSafeInt(s.normalCount), 0);
@@ -874,8 +883,20 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
     const posLeaves = leafMap[r.position] || [];
     const leaf = posLeaves.find(l => l.organizeName === r.region);
     const posBaseline = baselineStoreMap && baselineStoreMap[r.position];
-    const posLeavesSum = posLeaves.reduce((a, l) => a + rawSafeInt(l.currentStoreCount), 0);
-    const leafVal = leaf ? rawSafeInt(leaf.currentStoreCount) : null;
+    const posLeavesSum0 = posLeaves.reduce((a, l) => a + rawSafeInt(l.currentStoreCount), 0);
+    // fix265：已关店同步从岗位 leaves 总数中扣减（保证比例缩放口径一致）
+    const posLeavesClosed = posLeaves.reduce((a, l) => {
+      const arr = Array.isArray(l.leaves) ? l.leaves : [];
+      return a + arr.filter(n => CLOSED_STORES.indexOf(String(typeof n === 'string' ? n : (n && n.name) || '').trim()) >= 0).length;
+    }, 0);
+    const posLeavesSum = Math.max(0, posLeavesSum0 - posLeavesClosed);
+    const leafVal0 = leaf ? rawSafeInt(leaf.currentStoreCount) : null;
+    // fix265：已关店从区域门店数中扣减（组织树 leaves 仍会包含关店门店）
+    let closedInLeaf = 0;
+    if (leaf && Array.isArray(leaf.leaves)) {
+      closedInLeaf = leaf.leaves.filter(n => CLOSED_STORES.indexOf(String(typeof n === 'string' ? n : (n && n.name) || '').trim()) >= 0).length;
+    }
+    const leafVal = leafVal0 != null ? Math.max(0, leafVal0 - closedInLeaf) : null;
     let storeCount;
     if (leafVal != null && posBaseline != null && posBaseline > 0 && posLeavesSum > 0) {
       storeCount = Math.round(leafVal * posBaseline / posLeavesSum);
