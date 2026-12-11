@@ -53,6 +53,14 @@ h1{font-size:18px;margin:0;color:#111}
 .card-sub{font-size:12px;color:#888;margin-top:4px}
 .pos-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;padding:0 16px}
 .pos-card{background:#fff;border:1px solid #e3e5e9;border-radius:10px;padding:16px}
+/* fix262：组别卡片入场动态效果（错峰上浮渐显）+ 合格分小方块标注 */
+@keyframes posCardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.pos-card{animation:posCardIn .45s ease both}
+.pos-card:nth-child(1){animation-delay:.05s}
+.pos-card:nth-child(2){animation-delay:.13s}
+.pos-card:nth-child(3){animation-delay:.21s}
+.pos-card:nth-child(4){animation-delay:.29s}
+.pass-line-tag{display:inline-block;margin-left:5px;padding:0 5px;border:1px solid #bcd0f7;border-radius:4px;background:#eef4ff;color:#2f6fed;font-size:10px;font-weight:600;line-height:1.6;vertical-align:1px;white-space:nowrap}
 .pos-title{font-size:15px;font-weight:700;margin-bottom:12px;padding-left:10px;border-left:4px solid #2f6fed;display:flex;align-items:center;gap:8px}
 .scope-tag{font-size:inherit;font-weight:600;white-space:nowrap}
 .scope-cg{color:#c0502a}
@@ -551,8 +559,8 @@ window.onerror = function(msg, url, line, col, err){
 };
 </script>
 <script src="xindian_baseline.js?v=20261013fix232"></script>
-<script src="aggregate.js?v=20261209fix258"></script>
-<script src="app.js?v=20261209fix261"></script>
+<script src="aggregate.js?v=20261211fix262"></script>
+<script src="app.js?v=20261211fix262"></script>
 
 <!-- fix201：手动更新按钮逻辑（本机触发服务 127.0.0.1:8778）
      自动更新时段（每天 00:30/10:30/13:30/16:30/19:30）前后 30 分钟内禁止手动更新 -->

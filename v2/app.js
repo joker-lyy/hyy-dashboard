@@ -3327,7 +3327,7 @@ function renderStoreQuery(d){
         ${storeList.map(r=>{const key=r.position+'||'+r.storeName;return `<label style="font-size:12px;display:inline-flex;align-items:center;gap:3px;cursor:pointer"><input type="checkbox" ${picked.has(key)?'checked':''} onchange="SQStoreChange(this,'${encodeURIComponent(key)}')"> ${html(r.storeName)}</label>`;}).join('') || '<span style="font-size:12px;color:#999">无门店</span>'}
       </div>`;
   }
-  const lineOf = pos => (pos||'').indexOf('加盟')>=0?80:90;
+  const lineOf = pos => (pos||'').indexOf('加盟')>=0?85:90;
   let items = filterByPos(rows)
     .filter(r=>(r.storeName||'').toLowerCase().includes(search))
     .filter(r=>!storeQueryPicked || storeQueryPicked.has(r.position+'||'+r.storeName))
@@ -4108,7 +4108,7 @@ function renderRankTable(tableId, metaId, rows, period, loading, typeName='regul
   const header = isAll
     ? '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>不合格项</th><th>完成率</th><th>合格率</th><th>点评率</th><th>整改率</th><th>区域平均分</th><th>门店分数区间</th>'
     : (typeName === 'regular'
-        ? '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>平均分</th><th title="合格店数 ÷ 已巡检店数（单店达标线：加盟 80 分 / 其余 90 分）">门店合格率</th><th>整改率</th><th>点评率</th>'
+        ? '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>平均分</th><th title="合格店数 ÷ 已巡检店数（单店达标线：加盟 85 分 / 其余 90 分）">门店合格率</th><th>整改率</th><th>点评率</th>'
         : '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>平均分</th><th>合格率</th><th>整改率</th><th>点评率</th>');
   const colspan = isAll ? 12 : 9;
   const regionLink = (r) => `<span class="link-btn" onclick="showRankRegionStores('${encodeURIComponent(r.region||'').replace(/'/g,'%27')}','${encodeURIComponent(r.position||'').replace(/'/g,'%27')}','${typeName}')">${html(r.region)}</span>`;
@@ -5510,6 +5510,37 @@ setInterval(async ()=>{
 const POSITION_LABEL = {self:'门店自检', regular:'常规巡检（QSC）', video:'视频巡检', ai:'AI慧检'};
 const POSITION_SCOPE = {self:'scope-zj', regular:'scope-cg', video:'scope-sp'};
 
+// fix262：门店合格率达标线（加盟营运 85 分，培训组/新店运营组 90 分；新店筹建不适用 → null 不标注）
+function passLineOf(pos){
+  const s = String(pos || '');
+  if(s.indexOf('加盟') >= 0) return 85;
+  if(s.indexOf('筹建') >= 0) return null;
+  return 90;
+}
+// fix262：卡片数字从小到大滚动的动态效果（只动纯数字/百分比，'-' 等跳过）
+function animateCountUp(scopeEl){
+  const els = (scopeEl || document).querySelectorAll('.pos-card .pv');
+  els.forEach(el => {
+    const txt = String(el.textContent || '').trim();
+    const m = txt.match(/^(\d+(?:\.\d+)?)(%)?$/);
+    if(!m) return;
+    const target = parseFloat(m[1]);
+    const suffix = m[2] || '';
+    if(!isFinite(target) || target <= 0) return;  // 0/'0%' 直接显示，不做动画
+    const dec = (m[1].split('.')[1] || '').length;
+    const dur = 700, t0 = performance.now();
+    el.textContent = (0).toFixed(dec) + suffix;
+    function step(t){
+      const k = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - k, 3);  // ease-out cubic
+      el.textContent = (target * e).toFixed(dec) + suffix;
+      if(k < 1) requestAnimationFrame(step);
+      else el.textContent = txt;  // 结束还原原始文本，避免格式漂移
+    }
+    requestAnimationFrame(step);
+  });
+}
+
 function renderPositionCards(type, d){
   const containerId = type + 'PositionsCards';
   const el = $(containerId);
@@ -5588,13 +5619,14 @@ function renderPositionCards(type, d){
           <div><span class="pv">${submitRate}%</span><span class="pl">完成率</span></div>
           <div><span class="pv">${avgScore || '-'}</span><span class="pl">平均分</span></div>
           <div><span class="pv">${unq}</span><span class="pl">不合格项</span></div>
-          <div><span class="pv">${qRate}%</span><span class="pl" title="${type === 'regular' ? '合格店数 ÷ 已巡检店数' : ''}">${type === 'regular' ? '门店合格率' : '合格率'}</span></div>
+          <div><span class="pv">${qRate}%</span><span class="pl" title="${type === 'regular' ? '合格店数 ÷ 已巡检店数（按门店分数达标）' : ''}">${type === 'regular' ? '门店合格率' : '合格率'}${type === 'regular' && passLineOf(p.position) != null ? `<span class="pass-line-tag" title="单店达标 ${passLineOf(p.position)} 分">≥${passLineOf(p.position)}分</span>` : ''}</span></div>
           <div><span class="pv">${regionList.length}</span><span class="pl">区域数</span></div>
         </div>
         <div class="reg-tags">${visible.map(r=>`<span class="reg-tag">${html(r)}</span>`).join('')}${more}</div>
       </div>
     `;
   }).join('');
+  animateCountUp(el);
 }
 
 // 高发问题汇总：严格按 V1 不合格明细「按门店分类」卡片样式渲染，三类型自适应数据源
