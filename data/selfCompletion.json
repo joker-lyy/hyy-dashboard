@@ -3,18 +3,18 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 26,
- "generatedAt": "2026-12-13 11:04:27",
+ "generatedAt": "2026-12-13 14:07:02",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
    "storeName": "中山利和店",
    "storeCode": "295275",
-   "completed": 26,
+   "completed": 27,
    "expected": 26,
-   "expectedEff": 26,
-   "reviewed": 24,
-   "qualified": 24,
-   "dpRate": 92.3,
+   "expectedEff": 27,
+   "reviewed": 25,
+   "qualified": 25,
+   "dpRate": 92.6,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 100.0
@@ -35,14 +35,27 @@
   {
    "storeName": "中山黄圃店",
    "storeCode": "295272",
-   "completed": 25,
+   "completed": 26,
    "expected": 26,
    "expectedEff": 26,
    "reviewed": 24,
    "qualified": 24,
-   "dpRate": 96.0,
+   "dpRate": 92.3,
    "passRate": 100.0,
    "avgScore": 95.2,
+   "rate": 100.0
+  },
+  {
+   "storeName": "中山悦盈店",
+   "storeCode": "295290",
+   "completed": 25,
+   "expected": 26,
+   "expectedEff": 26,
+   "reviewed": 22,
+   "qualified": 22,
+   "dpRate": 88.0,
+   "passRate": 100.0,
+   "avgScore": 95.3,
    "rate": 96.2
   },
   {
@@ -59,56 +72,43 @@
    "rate": 96.2
   },
   {
-   "storeName": "中山悦盈店",
-   "storeCode": "295290",
-   "completed": 24,
-   "expected": 26,
-   "expectedEff": 26,
-   "reviewed": 22,
-   "qualified": 22,
-   "dpRate": 91.7,
-   "passRate": 100.0,
-   "avgScore": 95.3,
-   "rate": 92.3
-  },
-  {
    "storeName": "广州海珠同创店",
    "storeCode": "295217",
-   "completed": 24,
+   "completed": 25,
    "expected": 26,
    "expectedEff": 26,
    "reviewed": 23,
    "qualified": 22,
-   "dpRate": 95.8,
+   "dpRate": 92.0,
    "passRate": 95.7,
    "avgScore": 90.0,
-   "rate": 92.3
+   "rate": 96.2
   },
   {
    "storeName": "中山远洋城店",
    "storeCode": "295289",
-   "completed": 23,
+   "completed": 24,
    "expected": 26,
    "expectedEff": 26,
    "reviewed": 20,
    "qualified": 20,
-   "dpRate": 87.0,
+   "dpRate": 83.3,
    "passRate": 100.0,
    "avgScore": 100.0,
-   "rate": 88.5
+   "rate": 92.3
   },
   {
    "storeName": "珠海横琴励骏庞都广场店",
    "storeCode": "596675",
-   "completed": 23,
+   "completed": 24,
    "expected": 26,
    "expectedEff": 26,
    "reviewed": 20,
    "qualified": 19,
-   "dpRate": 87.0,
+   "dpRate": 83.3,
    "passRate": 95.0,
    "avgScore": 90.0,
-   "rate": 88.5
+   "rate": 92.3
   },
   {
    "storeName": "广州天河正佳广场店",
