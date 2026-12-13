@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 26,
- "generatedAt": "2026-12-13 14:07:02",
+ "generatedAt": "2026-12-13 17:05:10",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -25,11 +25,11 @@
    "completed": 26,
    "expected": 26,
    "expectedEff": 26,
-   "reviewed": 23,
-   "qualified": 23,
-   "dpRate": 88.5,
+   "reviewed": 24,
+   "qualified": 24,
+   "dpRate": 92.3,
    "passRate": 100.0,
-   "avgScore": 97.6,
+   "avgScore": 97.8,
    "rate": 100.0
   },
   {
@@ -51,11 +51,11 @@
    "completed": 25,
    "expected": 26,
    "expectedEff": 26,
-   "reviewed": 22,
-   "qualified": 22,
-   "dpRate": 88.0,
+   "reviewed": 23,
+   "qualified": 23,
+   "dpRate": 92.0,
    "passRate": 100.0,
-   "avgScore": 95.3,
+   "avgScore": 95.4,
    "rate": 96.2
   },
   {
@@ -64,9 +64,9 @@
    "completed": 25,
    "expected": 26,
    "expectedEff": 26,
-   "reviewed": 21,
-   "qualified": 21,
-   "dpRate": 84.0,
+   "reviewed": 22,
+   "qualified": 22,
+   "dpRate": 88.0,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 96.2
@@ -90,9 +90,9 @@
    "completed": 24,
    "expected": 26,
    "expectedEff": 26,
-   "reviewed": 20,
-   "qualified": 20,
-   "dpRate": 83.3,
+   "reviewed": 21,
+   "qualified": 21,
+   "dpRate": 87.5,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 92.3
@@ -103,11 +103,11 @@
    "completed": 24,
    "expected": 26,
    "expectedEff": 26,
-   "reviewed": 20,
-   "qualified": 19,
-   "dpRate": 83.3,
-   "passRate": 95.0,
-   "avgScore": 90.0,
+   "reviewed": 21,
+   "qualified": 20,
+   "dpRate": 87.5,
+   "passRate": 95.2,
+   "avgScore": 90.9,
    "rate": 92.3
   },
   {
