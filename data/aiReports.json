@@ -1,6 +1,6 @@
 {
  "success": true,
- "generatedAt": "2026-12-14 11:06:01",
+ "generatedAt": "2026-12-14 14:12:47",
  "reports": [
   {
    "reportId": "10000000030133",
@@ -352,6 +352,97 @@
    "isPass": false,
    "unqItems": 1,
    "totalItems": 2
+  },
+  {
+   "reportId": "10000003677249",
+   "storeName": "广州佳润广场店",
+   "storeCode": "584776",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:02",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
+  },
+  {
+   "reportId": "10000003677227",
+   "storeName": "中山悦盈店",
+   "storeCode": "295290",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:02",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
+  },
+  {
+   "reportId": "10000003677210",
+   "storeName": "中山远洋城店",
+   "storeCode": "295289",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:01",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
+  },
+  {
+   "reportId": "10000003677194",
+   "storeName": "中山利和店",
+   "storeCode": "295275",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:01",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
+  },
+  {
+   "reportId": "10000003677177",
+   "storeName": "中山康华店",
+   "storeCode": "295274",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:01",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
+  },
+  {
+   "reportId": "10000003677160",
+   "storeName": "中山黄圃店",
+   "storeCode": "295272",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:01",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
+  },
+  {
+   "reportId": "10000003677138",
+   "storeName": "广州海珠同创店",
+   "storeCode": "295217",
+   "orgName": "直营组",
+   "taskName": "仪容仪表",
+   "reportDate": "2026-12-14",
+   "reportTime": "2026-12-14 11:55:01",
+   "score": 100.0,
+   "isPass": true,
+   "unqItems": 0,
+   "totalItems": 7
   },
   {
    "reportId": "10000003627817",
