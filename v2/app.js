@@ -1164,6 +1164,9 @@ async function applyAiReportDateRange(data, start, end){
   // 它是弹窗明细之外唯一带 reportDate 的 AI 数据源，保证区间过滤有数据可用。
   const aiList = await loadAiReportsList();
   const aiRows = {};
+  // fix266：AI 门店的真实报告清单（按 storeCode 分组，仅区间内）——
+  //   修复 AI 门店对象经 ...meta 展开误继承 QSC 常规的 reports 数组（弹窗混入常规/自检报告）
+  const aiRepsByStore = {};
   (aiList || []).forEach(r=>{
     if(r && r.reportId) aiRows['AI:' + r.reportId] = {
       reportId: r.reportId, reportDate: r.reportDate,
@@ -1171,6 +1174,16 @@ async function applyAiReportDateRange(data, start, end){
       raw: { reportTime: r.reportDate, storeCode: r.storeCode, storeName: r.storeName,
              score: r.score, isPass: r.isPass, taskName: r.taskName },
     };
+    const scKey = String((r && r.storeCode) || '');
+    const d = String((r && r.reportDate) || '').slice(0,10);
+    if (scKey && /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= start && d <= end) {
+      (aiRepsByStore[scKey] || (aiRepsByStore[scKey] = [])).push({
+        rid: r.reportId, sid: '', d,
+        s: (r.score != null && !isNaN(Number(r.score))) ? Number(r.score) : null,
+        pass: r.isPass == null ? null : !!r.isPass,
+        tn: r.taskName || 'AI 慧检',
+      });
+    }
   });
   const merged = Object.assign({}, aiRows, (rdMap && typeof rdMap === 'object') ? rdMap : {});
   const baseStores = (baseAi.stores || baseAi.rankStores || []).slice();
@@ -1219,6 +1232,8 @@ async function applyAiReportDateRange(data, start, end){
       // fix97：用区间内那份报告自己的得分/结论，不沿用快照里的旧分数
       score: inRangeScore != null && !isNaN(inRangeScore) ? inRangeScore : meta.score,
       isPass: inRangePass != null ? inRangePass : meta.isPass,
+      // fix266：报告清单必须用 AI 自己的（aiReports.json 按店分组），剥离 ...meta 带进来的 QSC 常规 reports
+      reports: aiRepsByStore[code] || [],
     };
   });
   // 没有明细日期时不悄悄混入旧快照，直接显示当前区间无 AI 报告。
