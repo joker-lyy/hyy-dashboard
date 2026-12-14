@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 28,
- "generatedAt": "2026-12-14 17:06:30",
+ "generatedAt": "2026-12-14 20:04:02",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -51,11 +51,11 @@
    "completed": 28,
    "expected": 28,
    "expectedEff": 28,
-   "reviewed": 27,
-   "qualified": 27,
-   "dpRate": 96.4,
+   "reviewed": 28,
+   "qualified": 28,
+   "dpRate": 100.0,
    "passRate": 100.0,
-   "avgScore": 95.6,
+   "avgScore": 95.9,
    "rate": 100.0
   },
   {
