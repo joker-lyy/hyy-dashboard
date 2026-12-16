@@ -3,18 +3,18 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 32,
- "generatedAt": "2026-12-16 01:06:42",
+ "generatedAt": "2026-12-16 11:12:14",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
    "storeName": "中山利和店",
    "storeCode": "295275",
-   "completed": 32,
+   "completed": 33,
    "expected": 32,
-   "expectedEff": 32,
+   "expectedEff": 33,
    "reviewed": 31,
    "qualified": 31,
-   "dpRate": 96.9,
+   "dpRate": 93.9,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 100.0
@@ -22,15 +22,15 @@
   {
    "storeName": "中山康华店",
    "storeCode": "295274",
-   "completed": 31,
+   "completed": 32,
    "expected": 32,
    "expectedEff": 32,
    "reviewed": 30,
    "qualified": 30,
-   "dpRate": 96.8,
+   "dpRate": 93.8,
    "passRate": 100.0,
    "avgScore": 98.1,
-   "rate": 96.9
+   "rate": 100.0
   },
   {
    "storeName": "中山悦盈店",
@@ -38,11 +38,24 @@
    "completed": 31,
    "expected": 32,
    "expectedEff": 32,
+   "reviewed": 30,
+   "qualified": 30,
+   "dpRate": 96.8,
+   "passRate": 100.0,
+   "avgScore": 95.5,
+   "rate": 96.9
+  },
+  {
+   "storeName": "中山远洋城店",
+   "storeCode": "295289",
+   "completed": 31,
+   "expected": 32,
+   "expectedEff": 32,
    "reviewed": 29,
    "qualified": 29,
    "dpRate": 93.5,
    "passRate": 100.0,
-   "avgScore": 95.5,
+   "avgScore": 100.0,
    "rate": 96.9
   },
   {
@@ -64,9 +77,9 @@
    "completed": 31,
    "expected": 32,
    "expectedEff": 32,
-   "reviewed": 28,
-   "qualified": 28,
-   "dpRate": 90.3,
+   "reviewed": 30,
+   "qualified": 30,
+   "dpRate": 96.8,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 96.9
@@ -85,28 +98,15 @@
    "rate": 96.9
   },
   {
-   "storeName": "中山远洋城店",
-   "storeCode": "295289",
-   "completed": 30,
-   "expected": 32,
-   "expectedEff": 32,
-   "reviewed": 29,
-   "qualified": 29,
-   "dpRate": 96.7,
-   "passRate": 100.0,
-   "avgScore": 100.0,
-   "rate": 93.8
-  },
-  {
    "storeName": "珠海横琴励骏庞都广场店",
    "storeCode": "596675",
    "completed": 30,
    "expected": 32,
    "expectedEff": 32,
-   "reviewed": 28,
-   "qualified": 27,
-   "dpRate": 93.3,
-   "passRate": 96.4,
+   "reviewed": 29,
+   "qualified": 28,
+   "dpRate": 96.7,
+   "passRate": 96.6,
    "avgScore": 95.2,
    "rate": 93.8
   },
