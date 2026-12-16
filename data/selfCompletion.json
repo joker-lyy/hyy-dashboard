@@ -3,18 +3,18 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 32,
- "generatedAt": "2026-12-16 17:07:04",
+ "generatedAt": "2026-12-16 20:05:01",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
    "storeName": "中山利和店",
    "storeCode": "295275",
-   "completed": 33,
+   "completed": 34,
    "expected": 32,
-   "expectedEff": 33,
+   "expectedEff": 34,
    "reviewed": 33,
    "qualified": 33,
-   "dpRate": 100.0,
+   "dpRate": 97.1,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 100.0
@@ -35,12 +35,12 @@
   {
    "storeName": "中山悦盈店",
    "storeCode": "295290",
-   "completed": 32,
+   "completed": 33,
    "expected": 32,
-   "expectedEff": 32,
+   "expectedEff": 33,
    "reviewed": 32,
    "qualified": 32,
-   "dpRate": 100.0,
+   "dpRate": 97.0,
    "passRate": 100.0,
    "avgScore": 95.6,
    "rate": 100.0
