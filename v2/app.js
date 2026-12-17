@@ -1712,7 +1712,22 @@ function loadUnq2(){
   if (unq2State.promise) return unq2State.promise;
   unq2State.promise = fetch(`${DATA_BASE}/unqualified_v2.json?v=${Date.now()}`)
     .then(r=>{ if(!r.ok) throw new Error('HTTP '+r.status); return r.json(); })
-    .then(json=>{ unq2State.data = json; unq2State.loaded = true; onUnq2Ready(json); })
+    .then(json=>{
+      // fix269：已关店剔除——问题汇总 entries + rectify 明细行全部过滤
+      //   （聚合层 aggregate.js 各店循环已按 CLOSED_STORES 跳过，这里是 unq2 数据层兜底，
+      //    让问题汇总页/整改追踪不再出现关店门店，且立即生效、无需等管线重跑 unq2）
+      try{
+        const closed = (typeof CLOSED_STORES !== 'undefined') ? CLOSED_STORES : [];
+        if (closed.length && json){
+          Object.keys(json.types || {}).forEach(tk=>{
+            const t = json.types[tk];
+            if (t && Array.isArray(t.entries)) t.entries = t.entries.filter(x=>closed.indexOf(String(x.sn||'').trim()) < 0);
+          });
+          if (Array.isArray(json.rectify)) json.rectify = json.rectify.filter(x=>closed.indexOf(String(x.sn||'').trim()) < 0);
+        }
+      }catch(_){}
+      unq2State.data = json; unq2State.loaded = true; onUnq2Ready(json);
+    })
     .catch(e=>{ unq2State.promise = null; throw e; });
   return unq2State.promise;
 }

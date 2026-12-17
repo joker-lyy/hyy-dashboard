@@ -103,9 +103,14 @@ def parse_nl(nl):
     return rg, ps
 
 
+CLOSED_STORES = ["广州天河正佳广场店"]  # fix269：已关店（12/7 关店），全链路不统计
+
+
 def is_test_store(name):
-    """AI 明细过滤（fix252）：与 server.is_test_store 同口径——测试门店不入 AI 条目。"""
+    """AI 明细过滤（fix252）：与 server.is_test_store 同口径——测试/已关店门店不入条目。"""
     n = str(name or "")
+    if any(c in n for c in CLOSED_STORES):
+        return True
     return ("测试" in n) or ("test" in n.lower())
 
 
@@ -633,6 +638,14 @@ def main():
     # fix207：按本次日期倒序（最新巡检的对比排最前），同日按店名升序
     cg_compare.sort(key=lambda x: x["sn"])
     cg_compare.sort(key=lambda x: x["cd"], reverse=True)
+
+    # fix269：已关店全链路剔除——entries / rectify / cgCompare 里凡是关店门店的行一律不输出
+    def _not_closed(row):
+        return not any(c in str(row.get("sn") or "") for c in CLOSED_STORES)
+    for _typ in types:
+        types[_typ]["entries"] = [e for e in types[_typ]["entries"] if _not_closed(e)]
+    rectify = [r for r in rectify if _not_closed(r)]
+    cg_compare = [c for c in cg_compare if _not_closed(c)]
 
     out = {
         "success": True,
