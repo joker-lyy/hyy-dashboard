@@ -1965,7 +1965,7 @@ function unq2ShowKb(){
           ⚠️ 同一门店同一问题重复出现 ≥2 次，视作<b>最严重信号</b>：单店重复 = 管理闭环问题，跨店共性 = 培训/标准问题，第二次出现即按系统性问题升级处理（复检触发、责任到人、与考核挂钩）。
         </div>
         <div style="font-size:15px;font-weight:700;margin:16px 0 6px">三、门店合格率达标线</div>
-        <div>合格门店 ÷ 已巡检门店：直营组达标线 <b>90 分</b> · 新店运营组 <b>90 分</b> · 加盟营运组 <b>80 分</b>。报告分按检查项数计（合格=1），不做百分制换算。</div>
+        <div>合格门店 ÷ 已巡检门店：直营组达标线 <b>90 分</b> · 新店运营组 <b>90 分</b> · 加盟营运组 <b>85 分</b>。报告分按检查项数计（合格=1），不做百分制换算。</div>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -5810,7 +5810,7 @@ function renderTypeProblems(type){
   try{
     if(new URLSearchParams(location.search).get('key') === '888'){
       const s = document.createElement('script');
-      s.src = 'export.js?v=fix171';
+      s.src = 'export.js?v=20261217fix267';
       document.head.appendChild(s);
     }
   }catch(e){ console.warn('export load skipped', e); }
