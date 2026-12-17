@@ -572,6 +572,7 @@ function aggregateRegular(months, start, end, baselineStoreMap) {
         unqualifiedItems: stores.reduce((a, s) => a + rawSafeInt(s.unqualifiedItems), 0),
         needRectify: stores.reduce((a, s) => a + rawSafeInt(s.needRectify), 0),
         rectified: stores.reduce((a, s) => a + rawSafeInt(s.rectified), 0),
+        pendingAudit: stores.reduce((a, s) => a + rawSafeInt(s.pendingAudit), 0),
         expired: stores.reduce((a, s) => a + rawSafeInt(s.expired), 0),
         submitRate: rawRate(stores.length, rawSafeInt(leaf.currentStoreCount)),
         qualifiedRate: storePassRate(stores, posLabel),
@@ -592,6 +593,7 @@ function aggregateRegular(months, start, end, baselineStoreMap) {
       regionMap[rname].unqualifiedItems = merged.reduce((a, s) => a + rawSafeInt(s.unqualifiedItems), 0);
       regionMap[rname].needRectify = merged.reduce((a, s) => a + rawSafeInt(s.needRectify), 0);
       regionMap[rname].rectified = merged.reduce((a, s) => a + rawSafeInt(s.rectified), 0);
+      regionMap[rname].pendingAudit = merged.reduce((a, s) => a + rawSafeInt(s.pendingAudit), 0);
       regionMap[rname].expired = merged.reduce((a, s) => a + rawSafeInt(s.expired), 0);
       regionMap[rname].qualifiedRate = storePassRate(merged, regionMap[rname].position || posLabel);
     }
@@ -912,7 +914,7 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
     // fix39/fix60：区域整改进度（累计口径）
     //   应整改单数 = yzg(已整改) + dzg(待整改) + dsh(待审核)，与门店整改汇总 sumNum 一致
     //   已整改 = yzg；未完成 needRectify = dzg + dsh
-      let yzgSum = 0, pendSum = 0;
+      let yzgSum = 0, pendSum = 0, revSum = 0;
       for (const s of r.stores) {
         const sn = rectifyBySn[s.storeName || ''];
         // fix192：严格归属——unq2 就绪后自检板块只认 ZJ 数据（该店无记录=0，不回退混合口径）；
@@ -928,6 +930,7 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
           s.pendingAudit = rtZj.rev;
           yzgSum += rtZj.done;
           pendSum += Math.max(0, rtZj.total - rtZj.done);
+          revSum += rtZj.rev;
         } else if (sn && (sn.yzg + sn.dzg + sn.dsh) > 0) {
           s.rectified = sn.yzg;
           s.needRectify = sn.dzg + sn.dsh;
@@ -935,6 +938,7 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
           s.pendingAudit = sn.dsh;
           yzgSum += sn.yzg;
           pendSum += sn.dzg + sn.dsh;
+          revSum += sn.dsh;
         } else {
           s.rectified = 0;
           s.needRectify = 0;
@@ -1006,6 +1010,7 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
       needRectify: pendSum,
       rectifyTotal: yzgSum + pendSum,
       pendingRectify: pendSum,
+      pendingAudit: revSum,
       rectifyRate: (yzgSum + pendSum) > 0 ? Math.round((yzgSum / (yzgSum + pendSum)) * 1000) / 10 : 0,
       stores: r.stores,
     };
@@ -1073,6 +1078,7 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
       // fix39
       rectified: yzgSum,
       needRectify: dzgSum,
+      pendingAudit: p.stores.reduce((a, s) => a + rawSafeInt(s.pendingAudit), 0),
       rectifyRate: (yzgSum + dzgSum) > 0 ? Math.round((yzgSum / (yzgSum + dzgSum)) * 1000) / 10 : 0,
       // fix42：组别大卡底部区域标签
       regions: Array.from(new Set(p.stores.map(s => s.region || '').filter(Boolean))),
@@ -1242,7 +1248,7 @@ function aggregateVideo(months, start, end, baselineStoreMap) {
         region: rname, position: posLabel,
         storeCount: _storeCount,
         inspectedCount: 0, avgScore: 0, totalItems: 0, normalItems: 0,
-        unqualifiedItems: 0, needRectify: 0, rectified: 0, expired: 0,
+        unqualifiedItems: 0, needRectify: 0, rectified: 0, pendingAudit: 0, expired: 0,
         submitRate: 0, qualifiedRate: 0, stores: [],
       });
       r.stores.push(...stores);
@@ -1252,6 +1258,7 @@ function aggregateVideo(months, start, end, baselineStoreMap) {
         ? Math.round((scored.reduce((a, s) => a + s.score, 0) / scored.length) * 100) / 100 : 0;
       r.needRectify = r.stores.reduce((a, s) => a + rawSafeInt(s.needRectify), 0);
       r.rectified = r.stores.reduce((a, s) => a + rawSafeInt(s.rectified), 0);
+      r.pendingAudit = r.stores.reduce((a, s) => a + rawSafeInt(s.pendingAudit), 0);
       r.expired = r.stores.reduce((a, s) => a + rawSafeInt(s.expired), 0);
       r.submitRate = rawRate(r.stores.length, r.storeCount);
     }
@@ -1423,6 +1430,11 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       ? rawBaselineForRegion(b.position, b.region) ?? auditCount
       : auditCount;
     const submitRate = storeCount ? rawRate(auditCount, storeCount) : 0;
+    // fix268：AI 区域「待审核」= unq2 rectify 表 typ=AI（AA 整改单）rev 按店累计；unq2 未就绪 = 0
+    const rtAiBucket = rectTypBucket('AI');
+    const pendingAudit = rtAiBucket
+      ? b.stores.reduce((a, s) => a + rawSafeInt((rtAiBucket[s.storeName] || {}).rev), 0)
+      : 0;
     return {
       region: b.region,
       position: b.position,
@@ -1434,6 +1446,7 @@ async function aggregateAi(aiBaseline, rawStoreMap, baselineStoreMap, rawBaselin
       qualifiedRate: rawRate(passed, formal.length),
       submitRate,
       unqualifiedItems: formal.reduce((a, s) => a + (s.isPass ? 0 : 1), 0),
+      pendingAudit,
       stores: b.stores,
     };
   }).sort((a, b) => (b.avgScore - a.avgScore) || (b.stores.length - a.stores.length));

@@ -1255,15 +1255,34 @@ async function applyAiReportDateRange(data, start, end){
   });
   const oldRegions = baseAi.regions || [];
   const oldRegionMap = {}; oldRegions.forEach(r=>{ oldRegionMap[r.position+'||'+r.region] = r; });
+  // fix268：AI「待审核」按 unq2 rectify（typ=AI，AA 整改单）rev 逐店累计，区间对齐
+  let aiRevBySn = null;
+  try {
+    const rows = window.__UNQ2_RECT_ROWS || null;
+    if (rows && rows.length) {
+      aiRevBySn = {};
+      const _s = (start||'').slice(0,10), _e = (end||'').slice(0,10);
+      rows.forEach(rr=>{
+        if ((rr.typ||'') !== 'AI') return;
+        const d = (rr.d||'').slice(0,10);
+        if (_s && d && d < _s) return;
+        if (_e && d && d > _e) return;
+        const sn = (rr.sn||'').trim(); if(!sn) return;
+        aiRevBySn[sn] = (aiRevBySn[sn]||0) + (Number(rr.rev)||0);
+      });
+    }
+  } catch(_){ aiRevBySn = null; }
   const regions = Object.values(regionMap).map(r=>{
     const old = oldRegionMap[r.position+'||'+r.region] || {};
     const passed = r.stores.filter(s=>s.isPass || Number(s.score) >= 10).length;
     const avg = r.stores.length ? Math.round(r.stores.reduce((a,s)=>a+(Number(s.score)||0),0)/r.stores.length*100)/100 : 0;
+    const pa = aiRevBySn ? r.stores.reduce((a,s)=>a+(aiRevBySn[String(s.storeName||'').trim()]||0),0)
+      : (old.pendingAudit != null ? old.pendingAudit : 0);
     return {...old, region:r.region, position:r.position, stores:r.stores,
       inspectedCount:r.stores.length, avgScore:avg,
       qualifiedRate: Math.round(passed/r.stores.length*1000)/10,
       submitRate: old.storeCount ? Math.round(r.stores.length/old.storeCount*1000)/10 : 0,
-      unqualifiedItems:r.stores.length-passed, hasData:true};
+      unqualifiedItems:r.stores.length-passed, pendingAudit: pa, hasData:true};
   }).sort((a,b)=>(b.avgScore||0)-(a.avgScore||0));
   const posMap = {};
   regions.forEach(r=>{
@@ -3047,7 +3066,7 @@ function renderSelfInspection(d){
       <th>区域</th><th>组别</th><th>门店数</th>
       <th>应完成自检数</th><th>已完成</th>
       <th>合格份数</th><th>区域平均分</th>
-      <th>完成率</th><th>点评率</th><th>合格率</th><th>整改率</th>
+      <th>完成率</th><th>点评率</th><th>合格率</th><th>待审核</th><th>整改率</th>
       <th>门店清单</th>
     </tr></thead>
     <tbody>
@@ -3081,11 +3100,12 @@ function renderSelfInspection(d){
           <td class="${rateClass(vCompletion)}">${vCompletion}%</td>
           <td class="${rateClass(r.reviewRate)}">${r.reviewRate != null ? r.reviewRate : 0}%</td>
           <td class="${rateClass(vRate*100)}">${(vQualified + vUnq) > 0 ? Math.round(vRate * 1000) / 10 + '%' : '-'}</td>
+          <td>${(() => { const pa = regionPendingAudit(r); return pa > 0 ? `<span style="display:inline-block;background:#fff4e0;color:#B26A00;border-radius:4px;padding:1px 8px;font-weight:600">${pa}</span>` : 0; })()}</td>
           <td class="${rateClass(r.rectifyRate)}">${(r.rectified != null && (r.rectified + (r.needRectify||0)) > 0) ? r.rectifyRate + '%' : '-'}</td>
           <td><span class="link-btn" onclick="showSelfRegionStores('${encodeURIComponent(r.region||'')}', '${encodeURIComponent(r.position||'')}')">查看门店 &gt;</span></td>
         </tr>`;
       }).join('')}
-      ${rfiltered.length===0?'<tr><td colspan="12" class="empty">无数据</td></tr>':''}
+      ${rfiltered.length===0?'<tr><td colspan="13" class="empty">无数据</td></tr>':''}
     </tbody>
   `;
 
@@ -3141,6 +3161,13 @@ function renderSelfInspection(d){
   // 5. 高发问题汇总 —— 由 switchSubTab 触发（unqData 异步加载）
 }
 
+// fix268：区域汇总「待审核」列取数——动态聚合路径区域对象自带 pendingAudit；
+// 静态 data.json 快照路径区域层暂无该字段 → 回退用区域 stores 里每店 pendingAudit 求和
+function regionPendingAudit(r){
+  if (r && r.pendingAudit != null) return rawSafeInt(r.pendingAudit);
+  return ((r && r.stores) || []).reduce((a, s) => a + rawSafeInt(s.pendingAudit), 0);
+}
+
 function renderRegularInspection(d){
   // 1. 区域汇总
   buildPosFilter('regionPosFilter', ()=>renderRegularInspection(d));
@@ -3163,7 +3190,7 @@ function renderRegularInspection(d){
     <thead><tr>
       <th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>完成率</th><th>平均分</th>
       <th>巡检项合格率</th>
-      <th>应整改</th><th>已整改</th><th>未整改</th><th>整改率</th>
+      <th>应整改</th><th>已整改</th><th>未整改</th><th>待审核</th><th>整改率</th>
       <th>门店清单</th>
     </tr></thead>
     <tbody>
@@ -3173,6 +3200,7 @@ function renderRegularInspection(d){
         const rectTotal = (r.needRectify||0) + (r.rectified||0);
         const rectRate = rectTotal > 0 ? Math.round((r.rectified||0) / rectTotal * 1000) / 10 : 0;
         const unrectified = Math.max(0, (r.needRectify||0) - (r.rectified||0));
+        const pendAudit = regionPendingAudit(r);
         return `
         <tr>
           <td>${html(r.region)}</td>
@@ -3185,11 +3213,12 @@ function renderRegularInspection(d){
           <td>${rectTotal}</td>
           <td>${r.rectified || 0}</td>
           <td>${unrectified}</td>
+          <td>${pendAudit > 0 ? `<span style="display:inline-block;background:#fff4e0;color:#B26A00;border-radius:4px;padding:1px 8px;font-weight:600">${pendAudit}</span>` : 0}</td>
           <td class="${rateClass(rectRate)}">${rectTotal > 0 ? rectRate + '%' : '-'}</td>
           <td><span class="link-btn" onclick="showRegionStores('${encodeURIComponent(r.region||'')}', '${encodeURIComponent(r.position||'')}')">查看门店 &gt;</span></td>
         </tr>`;
       }).join('')}
-      ${filtered.length===0?'<tr><td colspan="12" class="empty">无数据</td></tr>':''}
+      ${filtered.length===0?'<tr><td colspan="13" class="empty">无数据</td></tr>':''}
     </tbody>
   `;
 
@@ -3559,12 +3588,13 @@ function renderVideoInspection(d){
     <thead><tr>
       <th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>完成率</th><th>平均分</th>
       <th>巡检项</th><th>合格项</th><th>不合格项</th><th>合格率</th>
-      <th>需整改</th><th>已整改</th><th>整改率</th><th>逾期</th><th>门店清单</th>
+      <th>需整改</th><th>已整改</th><th>待审核</th><th>整改率</th><th>逾期</th><th>门店清单</th>
     </tr></thead>
     <tbody>
       ${rfiltered.map(r=>{
         const rectTotal = (r.needRectify||0) + (r.rectified||0);
         const rectRate = rectTotal > 0 ? Math.round((r.rectified||0) / rectTotal * 1000) / 10 : 0;
+        const pendAuditV = regionPendingAudit(r);
         return `
         <tr>
           <td>${html(r.region)}</td>
@@ -3579,12 +3609,13 @@ function renderVideoInspection(d){
           <td class="${rateClass(r.qualifiedRate)}">${r.qualifiedRate != null ? r.qualifiedRate : 0}%</td>
           <td>${r.needRectify}</td>
           <td>${r.rectified}</td>
+          <td>${pendAuditV > 0 ? `<span style="display:inline-block;background:#fff4e0;color:#B26A00;border-radius:4px;padding:1px 8px;font-weight:600">${pendAuditV}</span>` : 0}</td>
           <td class="${rateClass(rectRate)}">${rectTotal > 0 ? rectRate + '%' : '-'}</td>
           <td>${r.expired}</td>
           <td><span class="link-btn" onclick="showVideoRegionStores('${encodeURIComponent(r.region||'')}', '${encodeURIComponent(r.position||'')}')">查看门店 &gt;</span></td>
         </tr>`;
       }).join('')}
-      ${rfiltered.length===0?'<tr><td colspan="15" class="empty">无数据</td></tr>':''}
+      ${rfiltered.length===0?'<tr><td colspan="16" class="empty">无数据</td></tr>':''}
     </tbody>
   `;
 
@@ -3698,7 +3729,7 @@ function renderAiInspection(d){
   $('aiRegionTable').innerHTML = `
     <thead><tr>
       <th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>完成率</th>
-      <th>平均分</th><th>合格率</th><th>门店清单</th>
+      <th>平均分</th><th>合格率</th><th>待审核</th><th>门店清单</th>
     </tr></thead>
     <tbody>
       ${rfiltered.map(r=>`
@@ -3710,9 +3741,10 @@ function renderAiInspection(d){
           <td class="${rateClass(r.submitRate)}">${r.submitRate != null ? r.submitRate : 0}%</td>
           <td class="${scoreClass(r.avgScore)}">${r.avgScore || '-'}</td>
           <td class="${rateClass(r.qualifiedRate)}">${r.qualifiedRate != null ? r.qualifiedRate : 0}%</td>
+          <td>${(() => { const pa = regionPendingAudit(r); return pa > 0 ? `<span style="display:inline-block;background:#fff4e0;color:#B26A00;border-radius:4px;padding:1px 8px;font-weight:600">${pa}</span>` : 0; })()}</td>
           <td><span class="link-btn" onclick="showAiRegionStores('${encodeURIComponent(r.region||'')}', '${encodeURIComponent(r.position||'')}')">查看门店 &gt;</span></td>
         </tr>`).join('')}
-      ${rfiltered.length===0?'<tr><td colspan="8" class="empty">无数据</td></tr>':''}
+      ${rfiltered.length===0?'<tr><td colspan="9" class="empty">无数据</td></tr>':''}
     </tbody>
   `;
 
