@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 34,
- "generatedAt": "2026-12-17 17:06:19",
+ "generatedAt": "2026-12-17 20:06:35",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -109,19 +109,6 @@
    "passRate": 97.0,
    "avgScore": 95.8,
    "rate": 97.1
-  },
-  {
-   "storeName": "广州天河正佳广场店",
-   "storeCode": "507081",
-   "completed": 14,
-   "expected": 34,
-   "expectedEff": 34,
-   "reviewed": 14,
-   "qualified": 14,
-   "dpRate": 100.0,
-   "passRate": 100.0,
-   "avgScore": 100.0,
-   "rate": 41.2
   }
  ],
  "previous": {
@@ -180,19 +167,6 @@
     "dpRate": 100.0,
     "passRate": 98.4,
     "avgScore": 98.7,
-    "rate": 100.0
-   },
-   {
-    "storeName": "广州天河正佳广场店",
-    "storeCode": "507081",
-    "completed": 60,
-    "expected": 60,
-    "expectedEff": 60,
-    "reviewed": 60,
-    "qualified": 56,
-    "dpRate": 100.0,
-    "passRate": 93.3,
-    "avgScore": 96.6,
     "rate": 100.0
    },
    {
