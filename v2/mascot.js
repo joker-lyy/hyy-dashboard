@@ -26,7 +26,7 @@
     '#__mascot.jump img{animation:mJump .5s ease;}',
     '@keyframes mJump{0%,100%{transform:translateY(0);}40%{transform:translateY(-24px) scale(1.05);}}',
     '#__mascot.walkby{animation:mWalk 6s linear;}',
-    '@keyframes mWalk{0%{transform:translateX(0) scaleX(-1);}48%{transform:translateX(-58vw) scaleX(-1);}52%{transform:translateX(-58vw) scaleX(1);}100%{transform:translateX(0) scaleX(1);}}',
+    '@keyframes mWalk{0%{transform:translateX(0) scaleX(1);}48%{transform:translateX(-58vw) scaleX(1);}52%{transform:translateX(-58vw) scaleX(-1);}100%{transform:translateX(0) scaleX(-1);}}',
     '#__mascot.hidden{display:none;}',
     '#__mascot-bubble{position:fixed;z-index:99999;background:#fff;border:2px solid #111;padding:9px 14px;font:800 13px/1.4 "Microsoft YaHei",sans-serif;color:#111;box-shadow:3px 3px 0 #111;opacity:0;transition:opacity .25s;max-width:200px;pointer-events:none;border-radius:4px;}',
     '#__mascot-bubble.show{opacity:1;animation:mPop .3s;}',
