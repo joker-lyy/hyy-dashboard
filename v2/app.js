@@ -3352,10 +3352,11 @@ function renderStoreQuery(d){
   const sf=$('storeQueryScoreFilter') ? ($('storeQueryScoreFilter').value||'__all__') : '__all__';
   // fix243：月份筛选 + 区域筛选（chips 风格与组别一致）
   const monthsAll = storeQueryCache.months;
-  const monthsSel = (!storeQueryMonthsSel || !storeQueryMonthsSel.size) ? monthsAll : monthsAll.filter(m=>storeQueryMonthsSel.has(m));
+  // fix276：null=全部月份；Set（可为空集）=仅显示勾选月份（空集=一个都不选）
+  const monthsSel = (storeQueryMonthsSel==null) ? monthsAll : monthsAll.filter(m=>storeQueryMonthsSel.has(m));
   const mfEl=$('storeQueryMonthFilter');
   if(mfEl){
-    const allSel = !storeQueryMonthsSel || !storeQueryMonthsSel.size;
+    const allSel = storeQueryMonthsSel==null;
     const sel = allSel ? new Set(monthsAll) : storeQueryMonthsSel;
     // fix274：月份改为下拉多选面板（月份越长不再撑爆一行）
     const label = allSel ? '全部月份' : `已选 ${sel.size} 个月`;
@@ -3458,7 +3459,7 @@ window.SQExportSnapshot = async function(){
     await window._loadHtml2canvas();
     // 汇总当前筛选条件
     const monthsAll=(storeQueryCache&&storeQueryCache.months)||[];
-    const monthsSel=(!storeQueryMonthsSel||!storeQueryMonthsSel.size)?monthsAll:monthsAll.filter(m=>storeQueryMonthsSel.has(m));
+    const monthsSel=(storeQueryMonthsSel==null)?monthsAll:monthsAll.filter(m=>storeQueryMonthsSel.has(m));
     const posChips=document.querySelectorAll('#storeQueryPosFilter .fbtn, #storeQueryPosFilter .chip');
     let posTxt='全部组别';
     posChips.forEach(el=>{ if(el.classList.contains('active')||el.classList.contains('on')) posTxt=el.textContent.trim(); });
@@ -3512,14 +3513,14 @@ function SQMonthPanelToggle(ev){
 }
 function SQMonthPanelClose(){ if(storeQueryMonthPanelOpen){ storeQueryMonthPanelOpen=false; renderRegularInspection(appData); } }
 function SQMonthCheck(inp, m){
-  if(!storeQueryMonthsSel || !storeQueryMonthsSel.size) storeQueryMonthsSel = new Set(Object.keys(rawMonthCache).sort());
+  // fix276：null 才初始化为全选；空集合法（=一个都不选），不再回退 null
+  if(storeQueryMonthsSel==null) storeQueryMonthsSel = new Set(Object.keys(rawMonthCache).sort());
   if(inp.checked) storeQueryMonthsSel.add(m); else storeQueryMonthsSel.delete(m);
-  if(!storeQueryMonthsSel.size) storeQueryMonthsSel = null;
   renderRegularInspection(appData); // storeQueryMonthPanelOpen 保持 true，面板不关
 }
 function SQMonthPickAll(){ storeQueryMonthsSel = null; renderRegularInspection(appData); }
 function SQMonthClear(){
-  storeQueryMonthsSel = null; // 与旧口径一致：清空=全部月份
+  storeQueryMonthsSel = new Set(); // fix276：清空=全部取消勾选（空集），表格显示无月份
   renderRegularInspection(appData);
 }
 // 点面板外自动收起（只绑一次）
