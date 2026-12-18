@@ -3609,7 +3609,11 @@ function showStoreQueryMonthReports(posEnc, storeEnc, month){
           }
         }
         const snapUrl = r.rid ? reportUrl(r.rid, r.sid, 'CG') : '';
-        const snap = snapUrl ? `<a href="${html(snapUrl)}" target="_blank" rel="noopener" style="color:#1a5fb4;font-size:12px">页面快照</a>` : '<span style="color:#bbb">—</span>';
+        // fix275：页面快照=慧运营报告页（OSS hyyweb 桶托管，开了 Referer 防盗链）。
+        //   只带 noopener 时新标签页仍带 Referer=joker-lyy.github.io，被桶拒绝，
+        //   打开直接看到 "You are denied by bucket referer policy" XML（fix63 同源教训）。
+        //   必须 noreferrer（隐含 noopener）去掉 Referer 才能正常打开。
+        const snap = snapUrl ? `<a href="${html(snapUrl)}" target="_blank" rel="noreferrer" style="color:#1a5fb4;font-size:12px">页面快照</a>` : '<span style="color:#bbb">—</span>';
         return `<tr><td>${html(r.d||'-')}</td><td>${html(r.tn||'常规巡检')}</td><td style="${passStyle}">${r.pass==null?'-':(pass?'合格':'不合格')}</td><td class="${(r.s!=null&&r.s>0)?scoreClass(r.s):''}">${(r.s!=null&&r.s>0)?r.s:'-'}</td><td style="white-space:nowrap">${rectHtml}</td><td>${link}</td><td>${snap}</td></tr>`;
       }).join('')}
       ${reports.length===0?'<tr><td colspan="7" class="empty">该月无报告</td></tr>':''}
