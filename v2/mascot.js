@@ -1,4 +1,4 @@
-/* mascot.js — 小蓝猫桌宠（只加桌宠，不改看板任何样式）
+/* mascot.js — kuukuu猫桌宠（只加桌宠，不改看板任何样式）
  * 用法：<script src="mascot.js?v=xxx"></script> 放页面底部即可
  */
 (function(){
@@ -6,7 +6,7 @@
   var M = 'mascot/';
   var IDLE = ['cat_wave.png','cat_cheer.png','cat_think.png','cat_shy.png'];
   var LINES = {
-    'cat_wave.png': ['嗨～我是小蓝猫喵！','今天也要加油哦～','数据都帮你盯着呢～'],
+    'cat_wave.png': ['嗨～我是kuukuu猫喵！','今天也要加油哦～','数据都帮你盯着呢～'],
     'cat_cheer.png': ['数据更新好啦喵！','全部合格，太棒啦！','耶耶耶！'],
     'cat_think.png': ['嗯…让我想想喵…','有问题随时问我喵～'],
     'cat_shy.png': ['嘿嘿，被夸了喵～','不要一直盯着人家看啦'],
@@ -40,11 +40,11 @@
 
   // DOM
   var pet = document.createElement('div');
-  pet.id='__mascot'; pet.className='float'; pet.title='小蓝猫（点我）';
-  var img = document.createElement('img'); img.src = M+'cat_wave.png'; img.alt='小蓝猫';
+  pet.id='__mascot'; pet.className='float'; pet.title='kuukuu猫（点我）';
+  var img = document.createElement('img'); img.src = M+'cat_wave.png'; img.alt='kuukuu猫';
   pet.appendChild(img);
   var bubble = document.createElement('div'); bubble.id='__mascot-bubble';
-  var toggle = document.createElement('div'); toggle.id='__mascot-toggle'; toggle.textContent='🐱收起';
+  var toggle = document.createElement('div'); toggle.id='__mascot-toggle'; toggle.textContent='kuukuu收起';
   document.body.appendChild(pet); document.body.appendChild(bubble); document.body.appendChild(toggle);
 
   var pi = 0, hidden = false;
@@ -74,7 +74,7 @@
     var arr = LINES[IDLE[pi]];
     if (arr && arr.length) say(arr[Math.floor(Math.random()*arr.length)]);
   }, 5000);
-  setTimeout(function(){ say('嗨～我是小蓝猫喵！'); }, 900);
+  setTimeout(function(){ say('嗨～我是kuukuu猫喵！'); }, 900);
 
   // 点击互动：娇羞 + 爱心
   pet.addEventListener('click', function(e){
@@ -98,7 +98,7 @@
   toggle.addEventListener('click', function(){
     hidden = !hidden;
     pet.classList.toggle('hidden', hidden);
-    toggle.textContent = hidden ? '🐱召唤' : '🐱收起';
+    toggle.textContent = hidden ? 'kuukuu召唤' : 'kuukuu收起';
     if (hidden) { bubble.classList.remove('show'); } else { say('我回来啦喵～'); }
   });
 })();

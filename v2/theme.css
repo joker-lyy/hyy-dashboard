@@ -1,0 +1,73 @@
+/* theme.css — 黑黄潮酷皮肤（底板风格覆盖层）
+ * 只换外观：黑底横幅/黄高亮/粗黑边框+硬阴影；分数红绿语义色不动。
+ * 接入：index.html <head> 里 <link rel="stylesheet" href="theme.css?v=xxx">
+ */
+:root{
+  --kk-bk:#111111;
+  --kk-yl:#FFE234;
+  --kk-yl2:#FFD100;
+}
+/* ===== 页面底 ===== */
+body{background:#f2f2ee !important;}
+
+/* ===== 顶部横幅 ===== */
+header{background:var(--kk-bk) !important;border-bottom:4px solid var(--kk-yl) !important;}
+h1{color:#fff !important;font-weight:900 !important;letter-spacing:2px;}
+.subtitle{color:#aaa !important;}
+header .status-pill{border:1px solid rgba(255,255,255,.35);}
+header .datebar{background:#222 !important;border-color:#333 !important;}
+header .datebar label{color:#bbb !important;}
+header .datebar input[type=date]{background:#111;color:#FFE234;border-color:#444;}
+header .datebar input[type=date]:focus{border-color:var(--kk-yl);}
+
+/* ===== 主页签：圆胶囊 → 黑边黄块 ===== */
+.tabs{gap:10px !important;}
+.tab{border:2px solid var(--kk-bk) !important;border-radius:0 !important;background:#fff !important;font-weight:800 !important;box-shadow:2px 2px 0 var(--kk-bk);transition:transform .12s,box-shadow .12s;}
+.tab:hover{transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--kk-bk);}
+.tab.active{background:var(--kk-yl) !important;color:var(--kk-bk) !important;border-color:var(--kk-bk) !important;transform:translate(-2px,-2px);box-shadow:4px 4px 0 var(--kk-bk);}
+
+/* ===== 二级页签/筛选按钮 ===== */
+.subtabs{border-bottom:2px solid var(--kk-bk) !important;}
+.subtab{border:2px solid var(--kk-bk) !important;border-radius:0 !important;font-weight:700 !important;box-shadow:2px 2px 0 var(--kk-bk);transition:transform .12s,box-shadow .12s;}
+.subtab:hover{transform:translate(-2px,-2px);box-shadow:3px 3px 0 var(--kk-bk);}
+.subtab.active{background:var(--kk-yl) !important;color:var(--kk-bk) !important;border-color:var(--kk-bk) !important;}
+.fbtn{border:2px solid var(--kk-bk) !important;border-radius:0 !important;box-shadow:2px 2px 0 var(--kk-bk);font-weight:700 !important;transition:transform .12s,box-shadow .12s;}
+.fbtn:hover:not(.active){background:#FFFBE0 !important;border-color:var(--kk-bk) !important;color:var(--kk-bk) !important;}
+.fbtn.active,.fbtn:active{background:var(--kk-yl) !important;color:var(--kk-bk) !important;border-color:var(--kk-bk) !important;box-shadow:3px 3px 0 var(--kk-bk) !important;}
+.fbtn-refresh{background:var(--kk-yl) !important;color:var(--kk-bk) !important;border-color:var(--kk-bk) !important;}
+
+/* ===== 卡片：粗黑边+硬阴影 ===== */
+.card,.pos-card,.trend-chart{border:2px solid var(--kk-bk) !important;border-radius:0 !important;box-shadow:4px 4px 0 var(--kk-bk) !important;transition:transform .15s,box-shadow .15s;}
+.card:hover,.pos-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--kk-bk) !important;}
+.card-h{color:#555 !important;font-weight:700;}
+.card-v{color:var(--kk-bk) !important;}
+.card-sub{color:#777 !important;}
+.pos-meta div{background:#FAF7EC !important;border:1px solid #e5dfc8;border-radius:0 !important;}
+.pos-meta .pv{color:var(--kk-bk) !important;}
+.pos-title{border-left:6px solid var(--kk-yl) !important;font-weight:900 !important;}
+.pass-line-tag{border:1.5px solid var(--kk-bk) !important;background:var(--kk-yl) !important;color:var(--kk-bk) !important;border-radius:0 !important;font-weight:800 !important;}
+
+/* ===== 表格 ===== */
+.rank{border:2px solid var(--kk-bk) !important;}
+.rank th{background:var(--kk-yl) !important;color:var(--kk-bk) !important;font-weight:900 !important;border-bottom:3px solid var(--kk-bk) !important;}
+.rank td{border-bottom:1px solid #e5e5df !important;}
+.rank tr:hover{background:#FFFBE0 !important;}
+.rank-region-filter{background:#FFFBE0 !important;border-left:4px solid var(--kk-yl) !important;}
+
+/* ===== 进度条/排名徽章 ===== */
+.barfill{background:repeating-linear-gradient(45deg,var(--kk-yl),var(--kk-yl) 8px,var(--kk-yl2) 8px,var(--kk-yl2) 16px) !important;border-radius:0 !important;border:1px solid var(--kk-bk);}
+.bar-bg{border:1px solid var(--kk-bk);border-radius:0 !important;background:#f5f5f0 !important;}
+.top-num{background:var(--kk-bk) !important;color:var(--kk-yl) !important;border-radius:0 !important;border:1.5px solid var(--kk-yl);font-weight:900 !important;}
+.top-num.gold{background:var(--kk-yl) !important;color:var(--kk-bk) !important;}
+
+/* ===== 搜索框/提示条 ===== */
+.search{border:2px solid var(--kk-bk) !important;border-radius:0 !important;font-weight:600;}
+.search:focus{outline:2px solid var(--kk-yl);}
+.tip{border-left:4px solid var(--kk-yl) !important;}
+
+/* ===== 加载圈 ===== */
+.spinner{border:3px solid #e3e5e9 !important;border-top-color:var(--kk-yl) !important;background:transparent;}
+
+/* ===== 弹窗 ===== */
+.modal-content,.region-modal-box{border:3px solid var(--kk-bk) !important;box-shadow:6px 6px 0 var(--kk-bk) !important;}
+.modal h3{border-left:6px solid var(--kk-yl);padding-left:10px;}
