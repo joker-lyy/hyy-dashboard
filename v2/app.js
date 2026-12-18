@@ -3355,10 +3355,31 @@ function renderStoreQuery(d){
   const monthsSel = (!storeQueryMonthsSel || !storeQueryMonthsSel.size) ? monthsAll : monthsAll.filter(m=>storeQueryMonthsSel.has(m));
   const mfEl=$('storeQueryMonthFilter');
   if(mfEl){
-    const sel = (!storeQueryMonthsSel || !storeQueryMonthsSel.size) ? new Set(monthsAll) : storeQueryMonthsSel;
+    const allSel = !storeQueryMonthsSel || !storeQueryMonthsSel.size;
+    const sel = allSel ? new Set(monthsAll) : storeQueryMonthsSel;
+    // fix274：月份改为下拉多选面板（月份越长不再撑爆一行）
+    const label = allSel ? '全部月份' : `已选 ${sel.size} 个月`;
+    // 按年份分组
+    const byYear = {};
+    monthsAll.forEach(m=>{ const y=m.slice(0,4); (byYear[y]=byYear[y]||[]).push(m); });
     mfEl.innerHTML = `<span style="font-size:12px;color:#666;align-self:center;margin-right:2px">月份：</span>`
-      + monthsAll.map(m=>`<button class="fbtn ${sel.has(m)?'active':''}" onclick="SQMonthToggle('${m}')">${m.slice(5)}月</button>`).join('')
-      + `<button class="fbtn ${(!storeQueryMonthsSel||!storeQueryMonthsSel.size)?'active':''}" onclick="SQMonthAll()">全部月份</button>`;
+      + `<span style="position:relative;display:inline-flex">`
+      + `<button class="fbtn ${allSel?'active':''}" onclick="SQMonthPanelToggle(event)">${label} ▾</button>`
+      + `<div id="sqMonthPanel" style="display:${storeQueryMonthPanelOpen?'flex':'none'};position:absolute;top:calc(100% + 4px);left:0;z-index:900;background:#fff;border:1px solid #e3e6ee;border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.14);padding:12px 14px;flex-direction:column;gap:8px;min-width:240px;max-height:320px;overflow:auto">`
+      + `<div style="display:flex;gap:12px;align-items:center">`
+      + `<span class="link-btn" onclick="SQMonthPickAll()">全选</span>`
+      + `<span class="link-btn" onclick="SQMonthClear()">清空</span>`
+      + `<span style="flex:1"></span>`
+      + `<span class="link-btn" onclick="SQMonthPanelClose()">收起</span>`
+      + `</div>`
+      + Object.keys(byYear).sort().reverse().map(y=>`
+        <div>
+          <div style="font-size:12px;font-weight:700;color:#555;margin-bottom:4px">${y} 年</div>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 12px">
+            ${byYear[y].map(m=>`<label style="font-size:12px;display:inline-flex;align-items:center;gap:3px;cursor:pointer"><input type="checkbox" ${sel.has(m)?'checked':''} onchange="SQMonthCheck(this,'${m}')"> ${m.slice(5)}月</label>`).join('')}
+          </div>
+        </div>`).join('')
+      + `</div></span>`;
   }
   const rcEl=$('storeQueryRegionChips');
   let regionList=[];
@@ -3482,13 +3503,35 @@ let storeQueryPicked = null; // null=全部；Set('组别||门店')=仅显示勾
 /* fix243：月份/区域筛选 */
 let storeQueryMonthsSel = null; // null=全部月份；Set('2026-10')=仅显示勾选月份
 let storeQueryRegion = '__all__';
-function SQMonthToggle(m){
-  if(!storeQueryMonthsSel || !storeQueryMonthsSel.size){ storeQueryMonthsSel=new Set(); }
-  if(storeQueryMonthsSel.has(m)) storeQueryMonthsSel.delete(m); else storeQueryMonthsSel.add(m);
-  if(!storeQueryMonthsSel.size) storeQueryMonthsSel=null;
+/* fix274：月份下拉多选面板 */
+let storeQueryMonthPanelOpen = false;
+function SQMonthPanelToggle(ev){
+  if(ev) ev.stopPropagation();
+  storeQueryMonthPanelOpen = !storeQueryMonthPanelOpen;
   renderRegularInspection(appData);
 }
-function SQMonthAll(){ storeQueryMonthsSel=null; renderRegularInspection(appData); }
+function SQMonthPanelClose(){ if(storeQueryMonthPanelOpen){ storeQueryMonthPanelOpen=false; renderRegularInspection(appData); } }
+function SQMonthCheck(inp, m){
+  if(!storeQueryMonthsSel || !storeQueryMonthsSel.size) storeQueryMonthsSel = new Set(Object.keys(rawMonthCache).sort());
+  if(inp.checked) storeQueryMonthsSel.add(m); else storeQueryMonthsSel.delete(m);
+  if(!storeQueryMonthsSel.size) storeQueryMonthsSel = null;
+  renderRegularInspection(appData); // storeQueryMonthPanelOpen 保持 true，面板不关
+}
+function SQMonthPickAll(){ storeQueryMonthsSel = null; renderRegularInspection(appData); }
+function SQMonthClear(){
+  storeQueryMonthsSel = null; // 与旧口径一致：清空=全部月份
+  renderRegularInspection(appData);
+}
+// 点面板外自动收起（只绑一次）
+if(!window._sqMonthDocBound){
+  window._sqMonthDocBound = true;
+  document.addEventListener('click', function(e){
+    if(!storeQueryMonthPanelOpen) return;
+    const p = document.getElementById('sqMonthPanel');
+    if(p && p.contains(e.target)) return;
+    SQMonthPanelClose();
+  });
+}
 function SQRegionSet(rg){ storeQueryRegion = decodeURIComponent(rg||'__all__'); renderRegularInspection(appData); }
 function SQPickFilter(inp){
   const q=(inp.value||'').trim().toLowerCase();
