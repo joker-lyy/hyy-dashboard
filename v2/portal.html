@@ -31,6 +31,7 @@
     <button data-p="rect">📋 整改追踪</button>
     <button data-p="cmp">📈 巡检变化对比</button>
     <button data-p="study">🎓 直营学习</button>
+    <button data-p="studyfull">📚 学习看板</button>
     <span class="sp"></span>
     <button id="refreshBtn" title="一键重新拉取已打开页签的最新发布数据">🔄 刷新数据</button>
   </div>
@@ -39,12 +40,13 @@
   <div class="pane" id="pane-rect"><iframe data-src="index.html#s=eyJ0IjoidW5xdWFsaWZpZWREZXRhaWwiLCJzdWIiOiJ1bnFSZWN0aWZ5Iiwic29sbyI6InJlY3QiLCJybyI6MX0" allowfullscreen></iframe></div>
   <div class="pane" id="pane-cmp"><iframe data-src="index.html#s=eyJ0IjoidW5xdWFsaWZpZWREZXRhaWwiLCJzdWIiOiJ1bnFDb21wYXJlIiwic29sbyI6ImNtcCIsInJvIjoxfQ" allowfullscreen></iframe></div>
   <div class="pane" id="pane-study"><iframe data-src="https://joker-lyy.github.io/study-dashboard/index.html#s=eyJ0YWIiOiLnm7TokKXlrabkuaDmmI7nu4YiLCJwbGFuSWR4IjowLCJzdWIiOiLlhajpg6giLCJyYW5nZSI6IuacrOaciCIsInJGcm9tIjpudWxsLCJyVG8iOm51bGwsImdGaWx0ZXIiOiLlhajpg6giLCJwcm9tb1N1YiI6IuWtpuS5oOWcsOWbviIsInByb21vTWFwSWR4IjowLCJwcm9tb1NpbmNlIjoiMjAyNi0wOS0wMSIsInBSZWdpb24iOiLlhajpg6giLCJwR3JvdXAiOiLlhajpg6giLCJwU3RvcmUiOiLlhajpg6giLCJldmFsU3ViIjoi5paw5Yqg55uf5ZWG5Z-56K6t6K6y5biI6K-E5Lu3Iiwic29sbyI6ImRpcmVjdCJ9" allowfullscreen></iframe></div>
+  <div class="pane" id="pane-studyfull"><iframe data-src="https://joker-lyy.github.io/study-dashboard/index.html" allowfullscreen></iframe></div>
 
 <script>
 (function(){
   /* ---------- 页签定义 ---------- */
-  var PANES = ['rank','rect','cmp','study'];
-  var LABELS = {rank:'📊 门店排名', rect:'📋 整改追踪', cmp:'📈 巡检变化对比', study:'🎓 直营学习'};
+  var PANES = ['rank','rect','cmp','study','studyfull'];
+  var LABELS = {rank:'📊 门店排名', rect:'📋 整改追踪', cmp:'📈 巡检变化对比', study:'🎓 直营学习', studyfull:'📚 学习看板'};
 
   /* ---------- 懒加载 iframe：首次激活才加载 ---------- */
   function activate(key){
@@ -92,7 +94,7 @@
   });
 
   /* ---------- 初始页签：#p= 记忆，默认门店排名 ---------- */
-  var m = (location.hash || '').match(/p=(rank|rect|cmp|study)/);
+  var m = (location.hash || '').match(/p=(rank|rect|cmp|study|studyfull)/);
   activate(m ? m[1] : 'rank');
 })();
 </script>
