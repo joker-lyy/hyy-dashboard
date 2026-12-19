@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 38,
- "generatedAt": "2026-12-19 01:07:16",
+ "generatedAt": "2026-12-19 11:05:31",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -48,12 +48,12 @@
   {
    "storeName": "广州海珠同创店",
    "storeCode": "295217",
-   "completed": 38,
+   "completed": 39,
    "expected": 38,
-   "expectedEff": 38,
+   "expectedEff": 39,
    "reviewed": 37,
    "qualified": 36,
-   "dpRate": 97.4,
+   "dpRate": 94.9,
    "passRate": 97.3,
    "avgScore": 96.7,
    "rate": 100.0
