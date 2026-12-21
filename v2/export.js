@@ -406,7 +406,7 @@
     try{ prev = await loadPrev(); }catch(e){}
     const pvGroup = (type, gname)=>{ if(!prev) return null; const t = prev.byType.find(x=>x&&x.type===type); if(!t) return null; return t.groups.find(g=>g.name===gname)||null; };
     const lines = [];
-    lines.push(`苍井寿司巡检数据导出\t区间 ${currentStart} ~ ${currentEnd}\t达标线：直营90/新店90/加盟营运85`);
+    lines.push(`苍井寿司巡检数据导出\t区间 ${currentStart} ~ ${currentEnd}\t达标线：直营90/新店90/加盟营运80`);
     lines.push('覆盖率 = 已巡检门店÷应巡检门店；门店合格率 = 达标门店÷已巡检门店');
     list.forEach(d=>{
       lines.push(''); lines.push(`【${d.name}（数据采集）】`);
@@ -919,7 +919,7 @@ ${x.kw && x.kw.length?`<div class="trow"><div class="tk">情形拆解</div><div 
         if(monthSets.length>=2){
           /* 按月归属：每个自然月一张表，环比 = 该月 vs 上一自然月 */
           h.push(`<h2 class="sec"><span style="color:#186BEB">06</span>　巡检数据表（按月归属 · 环比=后一月 vs 前一月）</h2>
-<div class="subnote">覆盖率 = 已巡检门店 ÷ 应巡检门店；门店合格率 = 达标门店 ÷ 已巡检门店（达标线：直营/新店 90 分，加盟营运 85 分）· 每个自然月单独一张表，「平均分环比」对比上一自然月</div>`);
+<div class="subnote">覆盖率 = 已巡检门店 ÷ 应巡检门店；门店合格率 = 达标门店 ÷ 已巡检门店（达标线：直营/新店 90 分，加盟营运 80 分）· 每个自然月单独一张表，「平均分环比」对比上一自然月</div>`);
           monthSets.forEach((ms, mi)=>{
             const pvM = mi>0 ? monthSets[mi-1] : null;
             datasets.forEach(d=>{
@@ -951,7 +951,7 @@ ${x.kw && x.kw.length?`<div class="trow"><div class="tk">情形拆解</div><div 
           h.push('</table>');
         } else {
           h.push(`<h2 class="sec"><span style="color:#186BEB">06</span>　巡检数据表</h2>
-<div class="subnote">覆盖率 = 已巡检门店 ÷ 应巡检门店；门店合格率 = 达标门店 ÷ 已巡检门店（达标线：直营/新店 90 分，加盟营运 85 分）· 环比为上一等长周期</div>`);
+<div class="subnote">覆盖率 = 已巡检门店 ÷ 应巡检门店；门店合格率 = 达标门店 ÷ 已巡检门店（达标线：直营/新店 90 分，加盟营运 80 分）· 环比为上一等长周期</div>`);
           datasets.forEach(d=>{
             h.push(`<div style="font-size:14px;font-weight:700;margin:16px 0 4px">巡检项目：${esc(d.name)}</div>
 <table><tr><th class="l">组别</th><th>门店</th><th>巡检覆盖率</th><th>门店合格率</th><th>平均分</th><th>平均分环比</th></tr>`);

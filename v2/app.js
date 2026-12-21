@@ -1999,7 +1999,7 @@ function unq2ShowKb(){
           ⚠️ 同一门店同一问题重复出现 ≥2 次，视作<b>最严重信号</b>：单店重复 = 管理闭环问题，跨店共性 = 培训/标准问题，第二次出现即按系统性问题升级处理（复检触发、责任到人、与考核挂钩）。
         </div>
         <div style="font-size:15px;font-weight:700;margin:16px 0 6px">三、门店合格率达标线</div>
-        <div>合格门店 ÷ 已巡检门店：直营组达标线 <b>90 分</b> · 新店运营组 <b>90 分</b> · 加盟营运组 <b>85 分</b>。报告分按检查项数计（合格=1），不做百分制换算。</div>
+        <div>合格门店 ÷ 已巡检门店：直营组达标线 <b>90 分</b> · 新店运营组 <b>90 分</b> · 加盟营运组 <b>80 分</b>。报告分按检查项数计（合格=1），不做百分制换算。</div>
       </div>
     </div>`;
   document.body.appendChild(ov);
@@ -3410,7 +3410,7 @@ function renderStoreQuery(d){
         ${storeList.map(r=>{const key=r.position+'||'+r.storeName;return `<label style="font-size:12px;display:inline-flex;align-items:center;gap:3px;cursor:pointer"><input type="checkbox" ${picked.has(key)?'checked':''} onchange="SQStoreChange(this,'${encodeURIComponent(key)}')"> ${html(r.storeName)}</label>`;}).join('') || '<span style="font-size:12px;color:#999">无门店</span>'}
       </div>`;
   }
-  const lineOf = pos => (pos||'').indexOf('加盟')>=0?85:90;
+  const lineOf = pos => (pos||'').indexOf('加盟')>=0?80:90;
   let items = filterByPos(rows)
     .filter(r=>(r.storeName||'').toLowerCase().includes(search))
     .filter(r=>!storeQueryPicked || storeQueryPicked.has(r.position+'||'+r.storeName))
@@ -4220,7 +4220,7 @@ function renderRankTable(tableId, metaId, rows, period, loading, typeName='regul
   const header = isAll
     ? '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>不合格项</th><th>完成率</th><th>合格率</th><th>点评率</th><th>整改率</th><th>区域平均分</th><th>门店分数区间</th>'
     : (typeName === 'regular'
-        ? '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>平均分</th><th title="合格店数 ÷ 已巡检店数（单店达标线：加盟 85 分 / 其余 90 分）">门店合格率</th><th>整改率</th><th>点评率</th>'
+        ? '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>平均分</th><th title="合格店数 ÷ 已巡检店数（单店达标线：加盟 80 分 / 其余 90 分）">门店合格率</th><th>整改率</th><th>点评率</th>'
         : '<th>排名</th><th>区域</th><th>组别</th><th>门店数</th><th>已巡检</th><th>平均分</th><th>合格率</th><th>整改率</th><th>点评率</th>');
   const colspan = isAll ? 12 : 9;
   const regionLink = (r) => `<span class="link-btn" onclick="showRankRegionStores('${encodeURIComponent(r.region||'').replace(/'/g,'%27')}','${encodeURIComponent(r.position||'').replace(/'/g,'%27')}','${typeName}')">${html(r.region)}</span>`;
@@ -5693,7 +5693,7 @@ const POSITION_SCOPE = {self:'scope-zj', regular:'scope-cg', video:'scope-sp'};
 // fix262：门店合格率达标线（加盟营运 85 分，培训组/新店运营组 90 分；新店筹建不适用 → null 不标注）
 function passLineOf(pos){
   const s = String(pos || '');
-  if(s.indexOf('加盟') >= 0) return 85;
+  if(s.indexOf('加盟') >= 0) return 80;
   if(s.indexOf('筹建') >= 0) return null;
   return 90;
 }
@@ -5911,7 +5911,7 @@ function renderTypeProblems(type){
   try{
     if(new URLSearchParams(location.search).get('key') === '888'){
       const s = document.createElement('script');
-      s.src = 'export.js?v=20261217fix267';
+      s.src = 'export.js?v=20261221fix279';
       document.head.appendChild(s);
     }
   }catch(e){ console.warn('export load skipped', e); }

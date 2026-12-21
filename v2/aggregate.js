@@ -107,7 +107,7 @@ function rawRate(num, den) {
 }
 // fix235+fix262：合格率门店级口径 = 合格店数 ÷ 已巡检店数（达标线：加盟营运 85 分，其余 90 分，与后端一致）
 function storePassRate(stores, posLabel) {
-  const line = (posLabel || '').indexOf('加盟') >= 0 ? 85 : 90;
+  const line = (posLabel || '').indexOf('加盟') >= 0 ? 80 : 90;
   const list = stores || [];
   if (!list.length) return 0;
   const ok = list.filter(s => rawSafeFloat(s.score, 0) >= line).length;
