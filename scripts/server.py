@@ -1406,6 +1406,10 @@ def build_dashboard_data(start_date: str, end_date: str) -> Dict[str, Any]:
                 zj_cat_rows = []
 
         # fix15b：常规巡检门店数按真实门店清单校正（剔除测试门店 + 门店状态非正常 zc）
+        # fix280：已关店门店硬扣兜底——接口失败走组织树 currentStoreCount 兜底时，
+        # 平台侧可能还没把关店门店从组织门店数里剔掉，导致门店数虚高（12/21 实锤：直营组 9 应为 8）。
+        # 关店名单=CLOSED_STORES；正佳广场店固定挂在培训组（直营组）区域下（12/7 关店，fix265）。
+        _closed_region_counts: Dict[str, int] = {"直营组": len(CLOSED_STORES)}
         region_store_counts: Dict[str, int] = {}
         for _leaf in leaves:
             _rname = _leaf.get("organizeName", "")
@@ -1416,7 +1420,8 @@ def build_dashboard_data(start_date: str, end_date: str) -> Dict[str, Any]:
                 _valid = [s for s in _stores if not is_test_store(s.get("fullName", "")) and s.get("storeStatus") not in ("bd", "ty")]
                 region_store_counts[_rname] = len(_valid)
             except Exception:
-                region_store_counts[_rname] = safe_int(_leaf.get("currentStoreCount"))
+                region_store_counts[_rname] = max(
+                    0, safe_int(_leaf.get("currentStoreCount")) - _closed_region_counts.get(_rname, 0))
 
         # 常规巡检聚合
         pos_region_stats, test_region_counts, store_records = _aggregate_regular_regions(
