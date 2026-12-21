@@ -4635,11 +4635,13 @@ function showSelfRegionStores(region, position){
     return;
   }
 
+  const _fmtMD = d => { const t=String(d||''); return t.length>=10 ? t.slice(5,7)+'/'+t.slice(8,10) : t; };
   const paint191 = ()=>{ $('regionModalTable').innerHTML = `
     <thead><tr>
       <th>门店</th><th>应完成份数</th><th>已完成</th><th>完成率</th>
       <th>合格份数</th><th>合格率</th><th>平均分</th>
       <th>应整改单数</th><th>已整改</th><th>整改率</th>
+      <th>报告周期</th>
     </tr></thead>
     <tbody>
       ${list.map(s=>{
@@ -4659,6 +4661,9 @@ function showSelfRegionStores(region, position){
           rectTotal = o ? o.total : 0;
         }
         const rectifyRate = rectTotal > 0 ? Math.round((rec / rectTotal) * 1000) / 10 : 0;
+        // fix278：报告周期——该店本区间内自检报告的日期范围（最早~最晚）
+        const ds = (s.reports || []).map(r=>r.d).filter(Boolean).sort();
+        const period = ds.length ? (ds.length===1 ? _fmtMD(ds[0]) : `${_fmtMD(ds[0])} ~ ${_fmtMD(ds[ds.length-1])}`) : '—';
         return `
           <tr>
             <td>${html(s.storeName)}</td>
@@ -4671,10 +4676,11 @@ function showSelfRegionStores(region, position){
             <td>${rectTotal}</td>
             <td>${rec}</td>
             <td class="${rateClass(rectifyRate)}">${rectTotal > 0 ? rectifyRate + '%' : '-'}</td>
+            <td style="white-space:nowrap;color:#555">${period}</td>
           </tr>
         `;
       }).join('')}
-      ${list.length===0?'<tr><td colspan="10" class="empty">该区域暂无参与自检任务的门店</td></tr>':''}
+      ${list.length===0?'<tr><td colspan="11" class="empty">该区域暂无参与自检任务的门店</td></tr>':''}
     </tbody>
   `; };
   paint191();
