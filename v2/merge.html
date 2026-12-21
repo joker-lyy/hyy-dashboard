@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>苍井寿司 · 巡店+学习看板</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{font-family:"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif;background:#f4f6fa;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+  /* 巡店+学习合并入口（2026-12-21 迁出 portal.html：portal 还原为店长看板，本页使用新链接 merge.html） */
+  #portalNav{background:#1A2A4A;display:flex;align-items:center;gap:6px;padding:8px 14px;box-shadow:0 2px 8px rgba(0,0,0,.18);flex-wrap:nowrap;overflow-x:auto;flex:0 0 auto}
+  #portalNav .brand{color:#fff;font-size:15px;font-weight:700;margin-right:10px;white-space:nowrap}
+  #portalNav .brand small{font-weight:400;font-size:11px;color:#9db2d9;margin-left:6px}
+  #portalNav button{border:none;border-radius:16px;padding:6px 16px;font-size:13px;cursor:pointer;white-space:nowrap;background:rgba(255,255,255,.14);color:#dbe4ff;transition:all .15s}
+  #portalNav button:hover{background:rgba(255,255,255,.25)}
+  #portalNav button.on{background:#2f6fed;color:#fff;font-weight:600}
+  #portalNav .sp{flex:1 1 auto}
+  #portalNav #refreshBtn{background:rgba(47,111,237,.16);border:1px solid rgba(157,178,217,.5);color:#cfe0ff;margin-left:4px}
+  #portalNav #refreshBtn:hover{background:rgba(47,111,237,.38)}
+  #portalNav #refreshBtn:disabled{opacity:.55;cursor:wait}
+  .pane{flex:1 1 auto;display:none;min-height:0}
+  .pane.on{display:block}
+  .pane iframe{width:100%;height:100%;border:0;display:block;background:#f4f6fa}
+</style>
+</head>
+<body>
+  <div id="portalNav">
+    <span class="brand">🍣 苍井寿司 · 看板<small>巡店 + 学习</small></span>
+    <button data-p="xundian" class="on">🏪 巡店看板</button>
+    <button data-p="xuexi">📚 学习看板</button>
+    <span class="sp"></span>
+    <button id="refreshBtn" title="一键重新拉取已打开页签的最新发布数据">🔄 刷新数据</button>
+  </div>
+
+  <div class="pane on" id="pane-xundian"><iframe data-src="index.html" allowfullscreen></iframe></div>
+  <div class="pane" id="pane-xuexi"><iframe data-src="https://joker-lyy.github.io/study-dashboard/index.html" allowfullscreen></iframe></div>
+
+<script>
+(function(){
+  var PANES = ['xundian','xuexi'];
+  var LABELS = {xundian:'🏪 巡店看板', xuexi:'📚 学习看板'};
+
+  function activate(key){
+    PANES.forEach(function(p){
+      var pane = document.getElementById('pane-' + p);
+      var on = (p === key);
+      pane.classList.toggle('on', on);
+      if(on){
+        var f = pane.querySelector('iframe');
+        if(f && f.getAttribute('data-src')){ f.src = f.getAttribute('data-src'); f.removeAttribute('data-src'); }
+      }
+    });
+    document.querySelectorAll('#portalNav button[data-p]').forEach(function(b){
+      b.classList.toggle('on', b.getAttribute('data-p') === key);
+    });
+    try{ history.replaceState(null, '', '#p=' + key); }catch(e){}
+  }
+
+  document.querySelectorAll('#portalNav button[data-p]').forEach(function(b){
+    b.addEventListener('click', function(){ activate(b.getAttribute('data-p')); });
+  });
+
+  function pullFresh(f){
+    var src = f.getAttribute('data-src') || f.getAttribute('src') || '';
+    if(!src) return;
+    var stamp = '_r=' + Date.now();
+    if(/_r=\d+/.test(src)) src = src.replace(/([?&])_r=\d+/, '$1' + stamp);
+    else src = src.replace('#', (src.indexOf('?') > -1 ? '&' : '?') + stamp + '#');
+    f.removeAttribute('data-src');
+    f.src = src;
+  }
+  var rb = document.getElementById('refreshBtn');
+  rb.addEventListener('click', function(){
+    PANES.forEach(function(p){
+      var f = document.querySelector('#pane-' + p + ' iframe');
+      if(f && f.getAttribute('src')) pullFresh(f);
+    });
+    rb.textContent = '⏳ 拉取中…';
+    rb.disabled = true;
+    setTimeout(function(){ rb.textContent = '🔄 刷新数据'; rb.disabled = false; }, 1500);
+  });
+
+  var m = (location.hash || '').match(/p=(xundian|xuexi)/);
+  activate(m ? m[1] : 'xundian');
+})();
+</script>
+</body>
+</html>
