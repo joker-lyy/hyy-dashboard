@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 44,
- "generatedAt": "2026-12-22 11:07:43",
+ "generatedAt": "2026-12-22 14:10:01",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -33,16 +33,42 @@
    "rate": 100.0
   },
   {
-   "storeName": "中山黄圃店",
-   "storeCode": "295272",
+   "storeName": "中山远洋城店",
+   "storeCode": "295289",
    "completed": 44,
    "expected": 44,
    "expectedEff": 44,
+   "reviewed": 43,
+   "qualified": 43,
+   "dpRate": 97.7,
+   "passRate": 100.0,
+   "avgScore": 100.0,
+   "rate": 100.0
+  },
+  {
+   "storeName": "中山黄圃店",
+   "storeCode": "295272",
+   "completed": 45,
+   "expected": 44,
+   "expectedEff": 45,
    "reviewed": 44,
    "qualified": 44,
-   "dpRate": 100.0,
+   "dpRate": 97.8,
    "passRate": 100.0,
    "avgScore": 97.3,
+   "rate": 100.0
+  },
+  {
+   "storeName": "广州佳润广场店",
+   "storeCode": "584776",
+   "completed": 44,
+   "expected": 44,
+   "expectedEff": 44,
+   "reviewed": 43,
+   "qualified": 43,
+   "dpRate": 97.7,
+   "passRate": 100.0,
+   "avgScore": 100.0,
    "rate": 100.0
   },
   {
@@ -59,56 +85,30 @@
    "rate": 100.0
   },
   {
-   "storeName": "中山远洋城店",
-   "storeCode": "295289",
-   "completed": 43,
-   "expected": 44,
-   "expectedEff": 44,
-   "reviewed": 43,
-   "qualified": 43,
-   "dpRate": 100.0,
-   "passRate": 100.0,
-   "avgScore": 100.0,
-   "rate": 97.7
-  },
-  {
-   "storeName": "广州佳润广场店",
-   "storeCode": "584776",
-   "completed": 43,
-   "expected": 44,
-   "expectedEff": 44,
-   "reviewed": 43,
-   "qualified": 43,
-   "dpRate": 100.0,
-   "passRate": 100.0,
-   "avgScore": 100.0,
-   "rate": 97.7
-  },
-  {
    "storeName": "中山悦盈店",
    "storeCode": "295290",
-   "completed": 42,
+   "completed": 43,
    "expected": 44,
    "expectedEff": 44,
    "reviewed": 42,
    "qualified": 42,
-   "dpRate": 100.0,
+   "dpRate": 97.7,
    "passRate": 100.0,
    "avgScore": 95.8,
-   "rate": 95.5
+   "rate": 97.7
   },
   {
    "storeName": "珠海横琴励骏庞都广场店",
    "storeCode": "596675",
-   "completed": 42,
+   "completed": 43,
    "expected": 44,
    "expectedEff": 44,
    "reviewed": 42,
    "qualified": 41,
-   "dpRate": 100.0,
+   "dpRate": 97.7,
    "passRate": 97.6,
    "avgScore": 96.0,
-   "rate": 95.5
+   "rate": 97.7
   }
  ],
  "previous": {
