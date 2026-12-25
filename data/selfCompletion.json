@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 50,
- "generatedAt": "2026-12-25 17:08:41",
+ "generatedAt": "2026-12-25 20:07:21",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -77,11 +77,11 @@
    "completed": 51,
    "expected": 50,
    "expectedEff": 51,
-   "reviewed": 50,
-   "qualified": 49,
-   "dpRate": 98.0,
+   "reviewed": 51,
+   "qualified": 50,
+   "dpRate": 100.0,
    "passRate": 98.0,
-   "avgScore": 96.7,
+   "avgScore": 96.1,
    "rate": 100.0
   },
   {
@@ -90,25 +90,25 @@
    "completed": 50,
    "expected": 50,
    "expectedEff": 50,
-   "reviewed": 48,
-   "qualified": 47,
-   "dpRate": 96.0,
-   "passRate": 97.9,
-   "avgScore": 96.5,
+   "reviewed": 49,
+   "qualified": 48,
+   "dpRate": 98.0,
+   "passRate": 98.0,
+   "avgScore": 96.7,
    "rate": 100.0
   },
   {
    "storeName": "中山远洋城店",
    "storeCode": "295289",
-   "completed": 48,
+   "completed": 49,
    "expected": 50,
    "expectedEff": 50,
    "reviewed": 48,
    "qualified": 48,
-   "dpRate": 100.0,
+   "dpRate": 98.0,
    "passRate": 100.0,
    "avgScore": 100.0,
-   "rate": 96.0
+   "rate": 98.0
   }
  ],
  "previous": {
