@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 54,
- "generatedAt": "2026-12-27 17:08:48",
+ "generatedAt": "2026-12-27 20:07:15",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -87,15 +87,15 @@
   {
    "storeName": "中山远洋城店",
    "storeCode": "295289",
-   "completed": 52,
+   "completed": 53,
    "expected": 54,
    "expectedEff": 54,
    "reviewed": 48,
    "qualified": 48,
-   "dpRate": 92.3,
+   "dpRate": 90.6,
    "passRate": 100.0,
    "avgScore": 100.0,
-   "rate": 96.3
+   "rate": 98.1
   },
   {
    "storeName": "中山黄圃店",
