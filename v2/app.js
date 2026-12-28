@@ -2561,7 +2561,10 @@ window.sharePngCompare = async function(key){
       width: target.scrollWidth || undefined, height: target.scrollHeight || undefined,
       windowWidth: target.scrollWidth || undefined, windowHeight: target.scrollHeight || undefined,
       scrollX: 0, scrollY: 0,
-      ignoreElements: el => ["shareOverlay","pngShareTip","shareRoBar","cmpDetailOverlay"].includes(el.id)
+      /* fix281：不能 ignore 目标元素所在的祖先容器——cmpDetailBody 在 cmpDetailOverlay 里，
+         祖先被剔除后 html2canvas 在克隆 iframe 中找不到元素，报 "Unable to find element in cloned iframe"。
+         这些浮层都在 body 下、不在截图目标子树内，本就不会被画进长图，无需 ignore。 */
+      ignoreElements: el => ["shareOverlay","pngShareTip","shareRoBar"].includes(el.id)
     });
     const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
     let copied = false;
