@@ -3,7 +3,7 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 58,
- "generatedAt": "2026-12-29 14:16:40",
+ "generatedAt": "2026-12-29 17:00:40",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
@@ -38,9 +38,9 @@
    "completed": 58,
    "expected": 58,
    "expectedEff": 58,
-   "reviewed": 57,
-   "qualified": 57,
-   "dpRate": 98.3,
+   "reviewed": 58,
+   "qualified": 58,
+   "dpRate": 100.0,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 100.0
@@ -64,11 +64,11 @@
    "completed": 58,
    "expected": 58,
    "expectedEff": 58,
-   "reviewed": 57,
-   "qualified": 56,
-   "dpRate": 98.3,
-   "passRate": 98.2,
-   "avgScore": 97.0,
+   "reviewed": 58,
+   "qualified": 57,
+   "dpRate": 100.0,
+   "passRate": 98.3,
+   "avgScore": 97.1,
    "rate": 100.0
   },
   {
@@ -103,11 +103,11 @@
    "completed": 56,
    "expected": 58,
    "expectedEff": 58,
-   "reviewed": 55,
-   "qualified": 55,
-   "dpRate": 98.2,
+   "reviewed": 56,
+   "qualified": 56,
+   "dpRate": 100.0,
    "passRate": 100.0,
-   "avgScore": 96.8,
+   "avgScore": 96.9,
    "rate": 96.6
   }
  ],
