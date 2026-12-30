@@ -1244,7 +1244,7 @@ def _inject_self_rectification(self_pos_store_map, self_pos_region_map, rect_row
 
 
 def _region_sort_key(r):
-    position_order = ["培训组（直营组）", "新店运营组", "加盟营运组", "新店筹备组"]
+    position_order = ["培训组（直营组）", "新店运营组", "加盟营运组", "新店筹备组", "苍井食堂"]
     pos_idx = position_order.index(r.get("position", "")) if r.get("position") in position_order else 99
     return (pos_idx, r.get("region", ""))
 
@@ -1409,7 +1409,10 @@ def build_dashboard_data(start_date: str, end_date: str) -> Dict[str, Any]:
         # fix280：已关店门店硬扣兜底——接口失败走组织树 currentStoreCount 兜底时，
         # 平台侧可能还没把关店门店从组织门店数里剔掉，导致门店数虚高（12/21 实锤：直营组 9 应为 8）。
         # 关店名单=CLOSED_STORES；正佳广场店固定挂在培训组（直营组）区域下（12/7 关店，fix265）。
-        _closed_region_counts: Dict[str, int] = {"直营组": len(CLOSED_STORES)}
+        # fix281（12/28）：兜底扣减必须同时扣「关店 + 测试」两类。
+        # 12/28 平台实测：直营组叶 currentStoreCount=10 = 8家在营 + 正佳(bd关店) + 测试门店（直营），
+        # 只扣关店得 9，导致培训组门店数长期显示 9（应为 8）。
+        _closed_region_counts: Dict[str, int] = {"直营组": len(CLOSED_STORES) + 1}  # +1 = 测试门店（直营）
         region_store_counts: Dict[str, int] = {}
         for _leaf in leaves:
             _rname = _leaf.get("organizeName", "")
@@ -2182,7 +2185,7 @@ def _fetch_self_trends(start_date: str, end_date: str, group_by: str = "position
     if group_by == "region":
         sorted_keys = sorted(by_group.keys(), key=lambda k: -sum(v["completed"] for v in by_group[k].values()))
     else:
-        position_order = ["培训组（直营组）", "新店运营组", "加盟营运组", "新店筹备组"]
+        position_order = ["培训组（直营组）", "新店运营组", "加盟营运组", "新店筹备组", "苍井食堂"]
         sorted_keys = sorted(by_group.keys(), key=lambda x: position_order.index(x) if x in position_order else 99)
 
     series = []
@@ -2264,7 +2267,7 @@ def _fetch_video_trends(start_date: str, end_date: str, group_by: str = "positio
     if group_by == "region":
         sorted_keys = sorted(by_group.keys(), key=lambda k: -sum(v["completed"] for v in by_group[k].values()))
     else:
-        position_order = ["培训组（直营组）", "新店运营组", "加盟营运组", "新店筹备组"]
+        position_order = ["培训组（直营组）", "新店运营组", "加盟营运组", "新店筹备组", "苍井食堂"]
         sorted_keys = sorted(by_group.keys(), key=lambda x: position_order.index(x) if x in position_order else 99)
 
     series = []

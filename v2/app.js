@@ -2916,7 +2916,7 @@ function renderOverview(d){
   const video = d.videoInspection || {};
   const selfRate = self.totalExpected ? (self.totalCompleted/self.totalExpected*100).toFixed(1) : '0.0';
   $('overviewCards').innerHTML = `
-    <div class="card"><div class="card-h"><span class="scope-tag scope-cg">常规巡检（QSC）</span>覆盖门店总数</div><div class="card-v">${d.totalStores}</div><div class="card-sub">四个组别组织树门店数之和</div></div>
+    <div class="card"><div class="card-h"><span class="scope-tag scope-cg">常规巡检（QSC）</span>覆盖门店总数</div><div class="card-v">${d.totalStores}</div><div class="card-sub">五个组别组织树门店数之和</div></div>
     <div class="card"><div class="card-h"><span class="scope-tag scope-cg">常规巡检（QSC）</span>已检门店</div><div class="card-v">${d.totalInspected}</div><div class="card-sub">区间内产生巡检报告的门店</div></div>
     <div class="card"><div class="card-h"><span class="scope-tag scope-cg">常规巡检（QSC）</span>平均分</div><div class="card-v">${avgScore}</div><div class="card-sub">按慧运营 avgScore 聚合</div></div>
     <div class="card"><div class="card-h"><span class="scope-tag scope-cg">常规巡检（QSC）</span>需整改 / 已整改</div><div class="card-v">${totalNeed} / ${totalRectified}</div><div class="card-sub">逾期未整改 ${totalExpired}</div></div>

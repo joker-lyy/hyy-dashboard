@@ -100,6 +100,10 @@ def parse_nl(nl):
         return "", ""
     rg = parts[-1]
     ps = parts[-2] if len(parts) >= 2 else ""
+    # 2026-12-30：苍井食堂（总经办/加盟服务部/苍井食堂）组别应归「苍井食堂」而非「加盟服务部」
+    if "苍井食堂" in nl:
+        ps = "苍井食堂"
+        rg = "苍井食堂"
     return rg, ps
 
 
