@@ -1086,6 +1086,33 @@ function aggregateSelf(months, start, end, baselineStoreMap, generatedAt) {
     };
   });
 
+  // fix286：零报告组别也占位出卡（例：苍井食堂暂无自检报告，也要显示门店数卡片，
+  //   其余字段 0/'-'，等平台出报告后自动有数）
+  for (const posLabel of Object.values(RAW_POSITION_LABELS)) {
+    if (posMap[posLabel]) continue;
+    const baselineCount = baselineStoreMap && baselineStoreMap[posLabel];
+    const leavesCount = (leafMap[posLabel] || []).reduce((a, l) => a + rawSafeInt(l.currentStoreCount), 0);
+    const storeCount = (baselineCount != null && baselineCount > 0) ? baselineCount : leavesCount;
+    const regionNames = Array.from(new Set((leafMap[posLabel] || []).map(l => l.organizeName).filter(Boolean)));
+    posMap[posLabel] = { position: posLabel, stores: [] };
+    positions.push({
+      position: posLabel,
+      storeCount,
+      expected: storeCount * perStoreExpected,
+      completed: 0,
+      kaidianExpected: storeCount * perStoreKd,
+      kaidianCompleted: 0,
+      dayanExpected: storeCount * perStoreDy,
+      dayanCompleted: 0,
+      weekExpected: storeCount * perStoreWeek,
+      weekCompleted: 0,
+      qualified: 0, unqualified: 0, scoreCount: 0,
+      completionRate: 0, reviewRate: 0, qualifiedRate: 0, avgScore: 0,
+      rectified: 0, needRectify: 0, pendingAudit: 0, rectifyRate: 0,
+      regions: regionNames,
+    });
+  }
+
   const topCategories = Object.entries(zjCategoryAgg)
     .map(([category, v]) => ({ category, count: v.bh }))
     .filter(x => x.count > 0)
