@@ -3,18 +3,18 @@
  "start": "2026-12-01",
  "end": "2026-12-31",
  "expected": 62,
- "generatedAt": "2026-12-31 11:00:01",
+ "generatedAt": "2026-12-31 14:03:32",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
    "storeName": "中山利和店",
    "storeCode": "295275",
-   "completed": 64,
+   "completed": 65,
    "expected": 62,
-   "expectedEff": 64,
+   "expectedEff": 65,
    "reviewed": 63,
    "qualified": 63,
-   "dpRate": 98.4,
+   "dpRate": 96.9,
    "passRate": 100.0,
    "avgScore": 100.0,
    "rate": 100.0
@@ -30,6 +30,19 @@
    "dpRate": 98.4,
    "passRate": 100.0,
    "avgScore": 98.6,
+   "rate": 100.0
+  },
+  {
+   "storeName": "中山悦盈店",
+   "storeCode": "295290",
+   "completed": 62,
+   "expected": 62,
+   "expectedEff": 62,
+   "reviewed": 59,
+   "qualified": 59,
+   "dpRate": 95.2,
+   "passRate": 100.0,
+   "avgScore": 95.3,
    "rate": 100.0
   },
   {
@@ -57,19 +70,6 @@
    "passRate": 98.4,
    "avgScore": 97.0,
    "rate": 100.0
-  },
-  {
-   "storeName": "中山悦盈店",
-   "storeCode": "295290",
-   "completed": 61,
-   "expected": 62,
-   "expectedEff": 62,
-   "reviewed": 59,
-   "qualified": 59,
-   "dpRate": 96.7,
-   "passRate": 100.0,
-   "avgScore": 95.3,
-   "rate": 98.4
   },
   {
    "storeName": "中山远洋城店",
@@ -100,15 +100,15 @@
   {
    "storeName": "中山黄圃店",
    "storeCode": "295272",
-   "completed": 59,
+   "completed": 60,
    "expected": 62,
    "expectedEff": 62,
    "reviewed": 59,
    "qualified": 59,
-   "dpRate": 100.0,
+   "dpRate": 98.3,
    "passRate": 100.0,
    "avgScore": 97.0,
-   "rate": 95.2
+   "rate": 96.8
   }
  ],
  "previous": {
