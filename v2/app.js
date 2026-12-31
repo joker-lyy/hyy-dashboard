@@ -1862,9 +1862,9 @@ function unq2ShowDetail(id){
     <div style="background:#fff;border-radius:12px;width:min(96vw,1200px);max-height:92vh;overflow:auto;padding:16px 18px" onclick="event.stopPropagation()">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
         <div style="font-size:15px;font-weight:700;color:#1A2A4A">${html(id.split('|')[2]||'')} <span style="color:#c0392b;font-weight:600;margin-left:8px">共 ${ents.length} 条不合格记录</span></div>
-        <button onclick="sharePngModal()" style="border:none;background:#E8890C;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px;margin-right:8px" title="把整份弹窗内容渲染成一张长图，复制后直接粘贴发送">🖼 图片</button>
-        <button onclick="openShareOverlay()" style="border:none;background:#2f6fed;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px;margin-right:8px">🔗 分享本视图</button>
-        <button onclick="document.getElementById('unq2DetailOverlay').remove()" style="border:none;background:#f0f2f7;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px">关闭 ✕</button>
+        <button class="no-png-btn" onclick="sharePngModal()" style="border:none;background:#E8890C;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px;margin-right:8px" title="把整份弹窗内容渲染成一张长图，复制后直接粘贴发送">🖼 图片</button>
+        <button class="no-png-btn" onclick="openShareOverlay()" style="border:none;background:#2f6fed;color:#fff;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px;margin-right:8px">🔗 分享本视图</button>
+        <button class="no-png-btn" onclick="document.getElementById('unq2DetailOverlay').remove()" style="border:none;background:#f0f2f7;border-radius:6px;padding:5px 12px;cursor:pointer;font-size:13px">关闭 ✕</button>
       </div>
       <div style="overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead><tr style="background:#f6f7fb;color:#5a6377;text-align:left">
@@ -6032,7 +6032,7 @@ window.sharePng = async function (mode) {
         width: target.scrollWidth || undefined, height: target.scrollHeight || undefined,
         windowWidth: target.scrollWidth || undefined, windowHeight: target.scrollHeight || undefined,
         scrollX: 0, scrollY: 0,
-        ignoreElements: el => ["shareOverlay", "pngShareTip", "shareRoBar"].includes(el.id)
+        ignoreElements: el => ["shareOverlay", "pngShareTip", "shareRoBar"].includes(el.id) || (el.classList && el.classList.contains("no-png-btn"))
       });
     } finally { if (restoreBox) restoreBox(); }
     const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
