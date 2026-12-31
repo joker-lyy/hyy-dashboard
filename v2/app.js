@@ -255,7 +255,9 @@ function _renderReportItemTable(name, arr, opts){
     return out + '</div>';
   }
   let out = `<div class="rd-sec"><div class="rd-sec-h">${html(name)}（共 ${arr.length} 项）</div>`;
-  out += `<table class="rank rd-detail"><thead><tr><th style="width:24%">检查项</th><th style="width:10%">类别</th><th style="width:8%">${opts.weighted100 ? '得分 / 满分' : '得分'}</th><th style="width:10%">结果</th><th>问题点 / 说明 / 现场照片</th></tr></thead><tbody>`;
+  // fix288：自检报告在「问题点」后面加一列「自检人」（报告级字段，整份报告同值）
+  const checker = opts.selfChecker || '';
+  out += `<table class="rank rd-detail"><thead><tr><th style="width:24%">检查项</th><th style="width:10%">类别</th><th style="width:8%">${opts.weighted100 ? '得分 / 满分' : '得分'}</th><th style="width:10%">结果</th><th>问题点 / 说明 / 现场照片</th>${checker ? '<th style="width:12%">自检人</th>' : ''}</tr></thead><tbody>`;
   for(const it of arr.slice(0,300)){
     if(!it || typeof it !== 'object') continue;
     const nm = _pick(it, ['title','name','itemName','checkName','contentName','checkItem','checkItemName','itemTitle','pointName','subject','item','checkPointName','pointContent']);
@@ -313,7 +315,7 @@ function _renderReportItemTable(name, arr, opts){
     const noteHtml = (res.ok === false && note)
       ? `<div class="rd-problem">⚠ ${html(String(note))}</div>`
       : (note ? `<div class="rd-note">${html(String(note))}</div>` : '');
-    out += `<tr${rowCls}><td>${html(String(nm||'-'))}</td><td>${html(String(cat||'-'))}</td><td>${html(String(scv===''?'':scv))}</td><td>${resultHtml}${rectHtml}</td><td>${noteHtml}${photosHtml}</td></tr>`;
+    out += `<tr${rowCls}><td>${html(String(nm||'-'))}</td><td>${html(String(cat||'-'))}</td><td>${html(String(scv===''?'':scv))}</td><td>${resultHtml}${rectHtml}</td><td>${noteHtml}${photosHtml}</td>${checker ? `<td style="font-size:12px;color:#555">${html(checker)}</td>` : ''}</tr>`;
   }
   out += `</tbody></table></div>`;
   return out;
@@ -390,8 +392,12 @@ function renderReportRaw(raw){
     const looksLikeSelf = itemCount > 0 && itemCount <= 20 && hasScaledItems
       && (Number(raw.templateScore) === 100 || raw.itemSum == null || Number(raw.itemSum) <= 20);
     if(looksLikeSelf){
+      // fix288：自检人 = 提交人 + 组织路径末段（如「刘泽维-苍井食堂-厨房」）
+      let selfChecker = String(raw.creatorName || '').trim();
+      const linkParts = String(raw.creatorNameLink || '').split('/').map(s=>s.trim()).filter(s => s && s !== '总经办' && s !== '加盟服务部');
+      if(linkParts.length) selfChecker = (selfChecker ? selfChecker + '-' : '') + linkParts.join('-');
       let out2 = unreviewed ? `<div class="placeholder-box" style="color:#8a6d3b">该报告门店已提交、但负责人<b>未点评</b>，所以各项暂无得分/结果（非数据缺失）。</div>` : '';
-      return out2 + _renderReportItemTable('报告明细', raw.categoryList, {normalizeScore:true, scoreDivisor:100, unreviewed});
+      return out2 + _renderReportItemTable('报告明细', raw.categoryList, {normalizeScore:true, scoreDivisor:100, unreviewed, selfChecker});
     }
   }
   // 单列数组：直接当明细行
