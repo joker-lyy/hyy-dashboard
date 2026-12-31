@@ -2554,6 +2554,26 @@ window.sharePngCompare = async function(key){
   try {
     await window._loadHtml2canvas();
     target.querySelectorAll("img").forEach(im=>{ try{ im.crossOrigin = "anonymous"; im.loading = 'eager'; }catch(e){} });
+    /* fix287：长图截不全修复——目标在 max-height:88vh + overflow:auto 的弹窗卡片里，
+       html2canvas 克隆时保留祖先裁剪，内容超过一屏只画出可视部分。
+       截图瞬间临时解除弹窗卡片高度限制 / 目标 overflow，截完恢复。 */
+    const _restoreClip = [];
+    try {
+      let anc = target.parentElement;
+      while (anc && anc !== document.body) {
+        const cs = getComputedStyle(anc);
+        if ((cs.maxHeight && cs.maxHeight !== 'none') || (cs.overflow !== 'visible' && cs.overflowY !== 'visible')) {
+          _restoreClip.push([anc, anc.style.cssText]);
+          anc.style.maxHeight = 'none';
+          anc.style.overflow = 'visible';
+        }
+        anc = anc.parentElement;
+      }
+      if (getComputedStyle(target).overflow !== 'visible') {
+        _restoreClip.push([target, target.style.cssText]);
+        target.style.overflow = 'visible';
+      }
+    } catch(e) {}
     const s2=(currentStart||'').slice(0,10), e2=(currentEnd||'').slice(0,10);
     const title = (single ? ('常规巡检·同店对比·' + single.sn) : '常规巡检·同店变化对比') + (s2||e2 ? `(${s2||'…'}~${e2||'…'})` : '');
     const canvas = await html2canvas(target, {
@@ -2566,6 +2586,7 @@ window.sharePngCompare = async function(key){
          这些浮层都在 body 下、不在截图目标子树内，本就不会被画进长图，无需 ignore。 */
       ignoreElements: el => ["shareOverlay","pngShareTip","shareRoBar"].includes(el.id)
     });
+    try { for (const [el, css] of _restoreClip) el.style.cssText = css; } catch(e) {}
     const blob = await new Promise(r => canvas.toBlob(r, "image/png"));
     let copied = false;
     try { await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]); copied = true; } catch (e) {}
