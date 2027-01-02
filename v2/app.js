@@ -5838,6 +5838,17 @@ function renderPositionCards(type, d){
             const rr2 = tot > 0 ? Math.round(yzg / tot * 1000) / 10 : 0;
             return `<div><span class="pv ${tot > 0 ? rateClass(rr2) : ''}">${tot > 0 ? rr2 + '%' : '-'}</span><span class="pl" title="已整改 ÷ 应整改（整改单累计口径）">整改率</span></div>`;
           })() : ''}
+          ${type === 'regular' ? (() => {
+            // fix294：卡片小数据——整改闭环率 + 待审核/待整改条数（区域汇总口径）
+            const rs = (d.regions || []).filter(rr => rr.position === p.position);
+            const yzg = rs.reduce((a, rr) => a + (rr.rectified || 0), 0);
+            const undone = rs.reduce((a, rr) => a + (rr.needRectify || 0), 0);
+            const dsh = rs.reduce((a, rr) => a + (rr.pendingAudit || 0), 0);
+            const dzg = Math.max(0, undone - dsh);
+            const tot = yzg + undone;
+            const rate = tot > 0 ? Math.round(yzg / tot * 1000) / 10 : null;
+            return `<div class="pos-closure" style="grid-column:1/-1;font-size:12px;color:#5f6b7a;padding:0 2px 2px">整改闭环率 <b style="color:${rate == null ? '#5f6b7a' : (rate >= 90 ? '#1a7f37' : rate >= 60 ? '#B26A00' : '#c0392b')}">${rate == null ? '-' : rate + '%'}</b><span style="margin-left:10px">待审核 ${dsh} 条 · 待整改 ${dzg} 条</span></div>`;
+          })() : ''}
           <div><span class="pv">${regionList.length}</span><span class="pl">区域数</span></div>
         </div>
         <div class="reg-tags">${visible.map(r=>`<span class="reg-tag">${html(r)}</span>`).join('')}${more}</div>
