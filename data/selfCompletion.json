@@ -3,7 +3,7 @@
  "start": "2027-01-01",
  "end": "2027-01-31",
  "expected": 4,
- "generatedAt": "2027-01-02 17:07:07",
+ "generatedAt": "2027-01-02 17:09:22",
  "basis": "应完成=该月自然日×2；已完成=planList.reportNum 求和（复刻直营门店自检月报算法）",
  "stores": [
   {
