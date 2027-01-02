@@ -1343,319 +1343,324 @@ def build_dashboard_data(start_date: str, end_date: str) -> Dict[str, Any]:
         except Exception as e:
             print(f"[WARN] 跳过岗位 {pos_name}/{org_name}（匹配/登录失败）：{e}")
             continue
-        pos_label = cfg.POSITION_LABELS.get(org_name, org_name)
-        organize_id = matched.get("organizeId")
-
-        # 1) 常规巡检汇总
-        rows = api.fetch_store_inspection_report(token, start_date, end_date)
-
-        # 2) 常规巡检报告列表（用于构造详情页 URL）
-        cg_reports = api.fetch_cg_reports(token, start_date, end_date)
-        store_report_map = _latest_report_for_store(cg_reports)
-
-        # 2.1) 门店整改汇总：未整改 / 已整改 / 逾期 / 待审核（项数口径）
-        rect_rows = []
         try:
-            rect_rows = api.fetch_store_rectification_summary(token, start_date, end_date)
-        except Exception:
+            pos_label = cfg.POSITION_LABELS.get(org_name, org_name)
+            organize_id = matched.get("organizeId")
+
+            # 1) 常规巡检汇总
+            rows = api.fetch_store_inspection_report(token, start_date, end_date)
+
+            # 2) 常规巡检报告列表（用于构造详情页 URL）
+            cg_reports = api.fetch_cg_reports(token, start_date, end_date)
+            store_report_map = _latest_report_for_store(cg_reports)
+
+            # 2.1) 门店整改汇总：未整改 / 已整改 / 逾期 / 待审核（项数口径）
             rect_rows = []
-
-        # 2.2) 各巡检模板的检查项数 —— 用于把报告份数换算成「巡检项数」
-        tpl_item_count: Dict[Any, int] = {}
-        for tid in {r.get("templateId") for r in (cg_reports or []) if r.get("templateId")}:
             try:
-                tpl_item_count[tid] = len(api.fetch_category_unqualified_info(
-                    token, start_date, end_date, 4, template_id=tid) or [])
+                rect_rows = api.fetch_store_rectification_summary(token, start_date, end_date)
             except Exception:
-                tpl_item_count[tid] = 0
+                rect_rows = []
 
-        # 3) 组织树与层级信息
-        leaves = api.leaf_regions(token, root_name=org_name)
-        org_info = api.all_org_info(token)
-        max_high_no = safe_int(org_info.get("maxHighNo"), 4)
-        # fix225：本组叶子区域名集合（角色 token 全公司泄漏过滤用）
-        region_names = {lv.get("organizeName", "") for lv in leaves if lv.get("organizeName")}
-        region_names.discard("")
+            # 2.2) 各巡检模板的检查项数 —— 用于把报告份数换算成「巡检项数」
+            tpl_item_count: Dict[Any, int] = {}
+            for tid in {r.get("templateId") for r in (cg_reports or []) if r.get("templateId")}:
+                try:
+                    tpl_item_count[tid] = len(api.fetch_category_unqualified_info(
+                        token, start_date, end_date, 4, template_id=tid) or [])
+                except Exception:
+                    tpl_item_count[tid] = 0
 
-        # 4) 品类不合格（常规巡检）
-        cat_rows = api.fetch_category_unqualified_total(token, start_date, end_date, max_high_no)
-        # fix225：角色 token 可能返回全公司统计，只保留区域命中本组叶子的行；
-        # 若所有行都没有 nameLink（接口行结构变化），放弃过滤避免误杀。
-        if region_names and any((r.get("nameLink") or "").strip() for r in (cat_rows or [])):
-            cat_rows = [r for r in cat_rows
-                        if match_region(r.get("nameLink", ""), region_names) in region_names]
+            # 3) 组织树与层级信息
+            leaves = api.leaf_regions(token, root_name=org_name)
+            org_info = api.all_org_info(token)
+            max_high_no = safe_int(org_info.get("maxHighNo"), 4)
+            # fix225：本组叶子区域名集合（角色 token 全公司泄漏过滤用）
+            region_names = {lv.get("organizeName", "") for lv in leaves if lv.get("organizeName")}
+            region_names.discard("")
 
-        # 5) 每日自检报告
-        self_rows = api.fetch_self_inspection_reports(token, start_date, end_date)
+            # 4) 品类不合格（常规巡检）
+            cat_rows = api.fetch_category_unqualified_total(token, start_date, end_date, max_high_no)
+            # fix225：角色 token 可能返回全公司统计，只保留区域命中本组叶子的行；
+            # 若所有行都没有 nameLink（接口行结构变化），放弃过滤避免误杀。
+            if region_names and any((r.get("nameLink") or "").strip() for r in (cat_rows or [])):
+                cat_rows = [r for r in cat_rows
+                            if match_region(r.get("nameLink", ""), region_names) in region_names]
 
-        # 6) 每日自检问题项（repeatModel=R，问题项级别）
-        zj_item_rows = []
-        zj_cat_rows = []
-        try:
-            zj_item_rows = api.fetch_zj_category_unqualified_info(
-                token, start_date, end_date, max_high_no, organize_id
-            )
-        except Exception:
+            # 5) 每日自检报告
+            self_rows = api.fetch_self_inspection_reports(token, start_date, end_date)
+
+            # 6) 每日自检问题项（repeatModel=R，问题项级别）
             zj_item_rows = []
-        if not zj_item_rows:
+            zj_cat_rows = []
             try:
-                zj_cat_rows = api.fetch_zj_category_unqualified_total(
+                zj_item_rows = api.fetch_zj_category_unqualified_info(
                     token, start_date, end_date, max_high_no, organize_id
                 )
             except Exception:
-                zj_cat_rows = []
+                zj_item_rows = []
+            if not zj_item_rows:
+                try:
+                    zj_cat_rows = api.fetch_zj_category_unqualified_total(
+                        token, start_date, end_date, max_high_no, organize_id
+                    )
+                except Exception:
+                    zj_cat_rows = []
 
-        # fix15b：常规巡检门店数按真实门店清单校正（剔除测试门店 + 门店状态非正常 zc）
-        # fix280：已关店门店硬扣兜底——接口失败走组织树 currentStoreCount 兜底时，
-        # 平台侧可能还没把关店门店从组织门店数里剔掉，导致门店数虚高（12/21 实锤：直营组 9 应为 8）。
-        # 关店名单=CLOSED_STORES；正佳广场店固定挂在培训组（直营组）区域下（12/7 关店，fix265）。
-        # fix281（12/28）：兜底扣减必须同时扣「关店 + 测试」两类。
-        # 12/28 平台实测：直营组叶 currentStoreCount=10 = 8家在营 + 正佳(bd关店) + 测试门店（直营），
-        # 只扣关店得 9，导致培训组门店数长期显示 9（应为 8）。
-        _closed_region_counts: Dict[str, int] = {"直营组": len(CLOSED_STORES) + 1}  # +1 = 测试门店（直营）
-        region_store_counts: Dict[str, int] = {}
-        for _leaf in leaves:
-            _rname = _leaf.get("organizeName", "")
-            if not _rname:
-                continue
-            try:
-                _stores = api.fetch_stores_by_organize(token, _leaf.get("organizeId"))
-                _valid = [s for s in _stores if not is_test_store(s.get("fullName", "")) and s.get("storeStatus") not in ("bd", "ty")]
-                region_store_counts[_rname] = len(_valid)
-            except Exception:
-                region_store_counts[_rname] = max(
-                    0, safe_int(_leaf.get("currentStoreCount")) - _closed_region_counts.get(_rname, 0))
+            # fix15b：常规巡检门店数按真实门店清单校正（剔除测试门店 + 门店状态非正常 zc）
+            # fix280：已关店门店硬扣兜底——接口失败走组织树 currentStoreCount 兜底时，
+            # 平台侧可能还没把关店门店从组织门店数里剔掉，导致门店数虚高（12/21 实锤：直营组 9 应为 8）。
+            # 关店名单=CLOSED_STORES；正佳广场店固定挂在培训组（直营组）区域下（12/7 关店，fix265）。
+            # fix281（12/28）：兜底扣减必须同时扣「关店 + 测试」两类。
+            # 12/28 平台实测：直营组叶 currentStoreCount=10 = 8家在营 + 正佳(bd关店) + 测试门店（直营），
+            # 只扣关店得 9，导致培训组门店数长期显示 9（应为 8）。
+            _closed_region_counts: Dict[str, int] = {"直营组": len(CLOSED_STORES) + 1}  # +1 = 测试门店（直营）
+            region_store_counts: Dict[str, int] = {}
+            for _leaf in leaves:
+                _rname = _leaf.get("organizeName", "")
+                if not _rname:
+                    continue
+                try:
+                    _stores = api.fetch_stores_by_organize(token, _leaf.get("organizeId"))
+                    _valid = [s for s in _stores if not is_test_store(s.get("fullName", "")) and s.get("storeStatus") not in ("bd", "ty")]
+                    region_store_counts[_rname] = len(_valid)
+                except Exception:
+                    region_store_counts[_rname] = max(
+                        0, safe_int(_leaf.get("currentStoreCount")) - _closed_region_counts.get(_rname, 0))
 
-        # 常规巡检聚合
-        pos_region_stats, test_region_counts, store_records = _aggregate_regular_regions(
-            rows, leaves, pos_label, cg_reports, rect_rows, tpl_item_count,
-            region_store_counts=region_store_counts)
+            # 常规巡检聚合
+            pos_region_stats, test_region_counts, store_records = _aggregate_regular_regions(
+                rows, leaves, pos_label, cg_reports, rect_rows, tpl_item_count,
+                region_store_counts=region_store_counts)
 
-        # 把 signId/reportId 关联到门店记录
-        region_stores: Dict[str, List[Dict[str, Any]]] = {}
-        for s in store_records:
-            sc = str(s.get("storeCode", "")).strip()
-            rep = store_report_map.get(sc, {})
-            s["reportId"] = rep.get("reportId", "")
-            s["signId"] = rep.get("signId", "")
-            s["planType"] = "CG"
-            s["reportDate"] = rep.get("reportDate", "")
-            all_stores.append(s)
-            region_stores.setdefault(s["region"], []).append(s)
+            # 把 signId/reportId 关联到门店记录
+            region_stores: Dict[str, List[Dict[str, Any]]] = {}
+            for s in store_records:
+                sc = str(s.get("storeCode", "")).strip()
+                rep = store_report_map.get(sc, {})
+                s["reportId"] = rep.get("reportId", "")
+                s["signId"] = rep.get("signId", "")
+                s["planType"] = "CG"
+                s["reportDate"] = rep.get("reportDate", "")
+                all_stores.append(s)
+                region_stores.setdefault(s["region"], []).append(s)
 
-        # 合并常规巡检区域
-        pos_region_summary = _build_region_summary(pos_region_stats, {}, pos_label)
-        for rname, rdata in pos_region_summary.items():
-            if rname not in region_map:
-                region_map[rname] = dict(rdata, stores=[])
-            region_map[rname]["stores"].extend(region_stores.get(rname, []))
+            # 合并常规巡检区域
+            pos_region_summary = _build_region_summary(pos_region_stats, {}, pos_label)
+            for rname, rdata in pos_region_summary.items():
+                if rname not in region_map:
+                    region_map[rname] = dict(rdata, stores=[])
+                region_map[rname]["stores"].extend(region_stores.get(rname, []))
 
-        # 岗位汇总（常规巡检）
-        # 「已巡检」= report/list 里产生过报告的门店数。
-        # 注意：不能用 sumCount > 0 判断 —— sumCount 是「不合格项数」，无不合格项的门店为 0。
-        inspected = len(store_records)
-        scored = [s["score"] for s in store_records if s["score"] > 0]
-        pos_avg = round(sum(scored) / len(scored), 2) if scored else 0.0
-        # fix15：不再用 currentStoreCount（组织树全量，含 bd/ty/测试），改用 _aggregate_regular_regions
-        # 已经按 storeStatus='zc' 过滤后的真实门店数累加，与慧运营「组织门店数」对齐
-        total_store_count = sum(safe_int(s.get("store_count")) for s in pos_region_stats.values())
-        pos_total_items = sum(safe_int(s.get("sumCount")) for s in store_records)
-        pos_unq_items = sum(safe_int(s.get("unqualifiedItems")) for s in store_records)
-        pos_normal_items = sum(safe_int(s.get("normalCount")) for s in store_records)
-        # fix235+fix262/fix279：合格率改为门店级口径 = 合格店数 ÷ 已巡检店数（达标线：加盟营运 80 分，其余 90 分）
-        _pass_line = 80 if "加盟" in pos_label else 90
-        pos_qualified_stores = sum(1 for s in store_records if safe_float(s.get("score")) >= _pass_line)
-        position_summaries.append({
-            "position": pos_label,
-            "organizeName": org_name,
-            "storeCount": total_store_count,
-            "inspectedCount": inspected,
-            "avgScore": pos_avg,
-            "totalItems": pos_total_items,
-            "normalItems": pos_normal_items,
-            "unqualifiedItems": pos_unq_items,
-            "qualifiedStores": pos_qualified_stores,
-            "qualifiedRate": round(pos_qualified_stores / inspected * 100, 1) if inspected else 0.0,
-            "submitRate": round(inspected / total_store_count * 100, 1) if total_store_count else 0.0,
-            "regions": sorted(pos_region_stats.keys()),
-        })
-
-        # 常规巡检问题类别聚合到全局
-        for item in _aggregate_cat_rows(cat_rows, pos_label):
-            overview_regular_cats[item["category"]] = overview_regular_cats.get(item["category"], 0) + item["count"]
-            top_categories.append(item)
-
-        # 每日自检聚合
-        self_pos_region_map, self_pos_store_map = _aggregate_self_regions(
-            self_rows, leaves, pos_label, days, region_store_counts=region_store_counts)
-
-        # 用慧运营「门店完成率汇总」接口修正应完成/完成率，并补齐未提交报告的门店
-        self_completion = _fetch_self_completion(token, start_date, end_date, organize_id)
-        if self_completion:
-            try:
-                self_pos_region_map, self_pos_store_map = _merge_self_completion(
-                    self_pos_region_map, self_pos_store_map, self_completion, pos_label, leaves, self_rows
-                )
-                pos_self_real = True
-            except Exception:
-                pos_self_real = False
-        else:
-            pos_self_real = False
-        self_real_flags[pos_label] = pos_self_real
-
-        # fix60：注入门店整改汇总（应整改单数累计口径，覆盖完成率合并后的全部门店）
-        try:
-            _inject_self_rectification(self_pos_store_map, self_pos_region_map, rect_rows)
-        except Exception as e:
-            print(f"[WARN] 自检整改单数注入失败 {pos_label}: {e}")
-
-        # 该岗位各区域的门店清单（用于前端点击区域下钻）
-        pos_region_stores: Dict[str, List[Dict[str, Any]]] = {}
-        for s in self_pos_store_map.values():
-            pos_region_stores.setdefault(s.get("region", ""), []).append(s)
-
-        for rname, rdata in self_pos_region_map.items():
-            if rname not in self_region_map:
-                merged = dict(rdata)
-                merged["stores"] = pos_region_stores.get(rname, [])
-                self_region_map[rname] = merged
-            else:
-                m = self_region_map[rname]
-                m["completed"] += rdata["completed"]
-                m["expected"] += rdata["expected"]
-                m["unfinished"] = m.get("unfinished", 0) + rdata.get("unfinished", 0)
-                m["kaidian"] += rdata["kaidian"]
-                m["dayan"] += rdata["dayan"]
-                m["qualified"] += rdata["qualified"]
-                m["unqualified"] += rdata["unqualified"]
-                m["expired"] += rdata["expired"]
-                m["enrolledCount"] = m.get("enrolledCount", 0) + rdata.get("enrolledCount", 0)
-                # fix60：跨岗位累计整改单数
-                m["needRectify"] = m.get("needRectify", 0) + rdata.get("needRectify", 0)
-                m["rectified"] = m.get("rectified", 0) + rdata.get("rectified", 0)
-                m["rectifyTotal"] = m.get("rectifyTotal", 0) + rdata.get("rectifyTotal", 0)
-                for f in ("_scoreTotal", "_scoreCount", "_reviewed", "_submitted", "_enrolled"):
-                    m[f] = m.get(f, 0) + rdata.get(f, 0)
-                m.setdefault("stores", []).extend(pos_region_stores.get(rname, []))
-        # 跨岗位合并后重算比率（不能直接把百分比相加）
-        for m in self_region_map.values():
-            m["avgScore"] = round(m["_scoreTotal"] / m["_scoreCount"], 2) if m.get("_scoreCount") else 0.0
-            m["submitRate"] = round(m.get("_enrolled", 0) / m["storeCount"] * 100, 1) if m.get("storeCount") else 0.0
-            m["reviewRate"] = round(m.get("_reviewed", 0) / m["_submitted"] * 100, 1) if m.get("_submitted") else 0.0
-            m["rectifyRate"] = round(m.get("rectified", 0) / m["rectifyTotal"] * 100, 1) if m.get("rectifyTotal") else 0.0
-
-        for key, s in self_pos_store_map.items():
-            s["avgScore"] = round(s["totalScore"] / s["scoreCount"], 2) if s["scoreCount"] > 0 else 0.0
-            if key not in self_store_map:
-                self_store_map[key] = s
-            else:
-                existing = self_store_map[key]
-                existing["completed"] += s["completed"]
-                existing["kaidian"] += s["kaidian"]
-                existing["dayan"] += s["dayan"]
-                existing["qualified"] += s["qualified"]
-                existing["unqualified"] += s["unqualified"]
-                existing["totalScore"] += s["totalScore"]
-                existing["scoreCount"] += s["scoreCount"]
-                existing["avgScore"] = round(existing["totalScore"] / existing["scoreCount"], 2) if existing["scoreCount"] > 0 else 0.0
-
-        # 岗位自检汇总
-        total_completed = sum(s["completed"] for s in self_pos_region_map.values())
-        total_expected = sum(safe_int(s.get("expected")) for s in self_pos_region_map.values())
-        total_unfinished = sum(safe_int(s.get("unfinished")) for s in self_pos_region_map.values())
-        if total_expected <= 0:  # 接口不可用，回退到估算口径
-            total_expected = sum(safe_int(s.get("storeCount")) for s in self_pos_region_map.values()) * days * 2
-            total_unfinished = max(0, total_expected - total_completed)
-        total_qualified = sum(s["qualified"] for s in self_pos_region_map.values())
-        pos_score_total = sum(safe_float(s.get("_scoreTotal")) for s in self_pos_region_map.values())
-        pos_score_count = sum(safe_int(s.get("_scoreCount")) for s in self_pos_region_map.values())
-        pos_enrolled = sum(safe_int(s.get("_enrolled")) for s in self_pos_region_map.values())
-        pos_submitted = sum(safe_int(s.get("_submitted")) for s in self_pos_region_map.values())
-        pos_reviewed = sum(safe_int(s.get("_reviewed")) for s in self_pos_region_map.values())
-        self_glob["scoreTotal"] += pos_score_total
-        self_glob["scoreCount"] += pos_score_count
-        self_glob["submitted"] += pos_submitted
-        self_glob["reviewed"] += pos_reviewed
-        self_glob["enrolled"] += pos_enrolled
-        self_glob["storeCount"] += total_store_count
-        self_inspection_position_summaries.append({
-            "position": pos_label,
-            "organizeName": org_name,
-            "storeCount": total_store_count,
-            "completed": total_completed,
-            "expected": total_expected,
-            "unfinished": total_unfinished,
-            "realExpected": pos_self_real,
-            "completionRate": round(total_completed / total_expected * 100, 1) if total_expected > 0 else 0.0,
-            "qualified": total_qualified,
-            "qualifiedRate": round(total_qualified / total_completed * 100, 1) if total_completed > 0 else 0.0,
-            "avgScore": round(pos_score_total / pos_score_count, 2) if pos_score_count > 0 else 0.0,
-            "submitRate": round(pos_enrolled / total_store_count * 100, 1) if total_store_count > 0 else 0.0,
-            "reviewRate": round(pos_reviewed / pos_submitted * 100, 1) if pos_submitted > 0 else 0.0,
-            "regions": sorted(self_pos_region_map.keys()),
-        })
-
-        # 自检问题项聚合到全局（优先问题项级别，回退到类别级别）
-        self_items = _aggregate_item_rows(zj_item_rows, pos_label) if zj_item_rows \
-            else _aggregate_cat_rows(zj_cat_rows, pos_label)
-        for item in self_items:
-            overview_self_cats[item["category"]] = overview_self_cats.get(item["category"], 0) + item["count"]
-
-        # 7) 视频巡检聚合
-        video_rows = api.fetch_video_inspection_reports(token, start_date, end_date)
-
-        # 7.1) 视频稽核问题项明细 —— 供「视频巡检 → 按问题分类」与首页视频高发问题使用
-        try:
-            sp_items = api.fetch_sp_category_unqualified_info(token, start_date, end_date, max_high_no)
-        except Exception:
-            sp_items = []
-        sp_item_count = len(sp_items or [])
-        # 视频稽核门店汇总：门店维度不合格项数
-        try:
-            sp_store_rows = api.fetch_sp_store_inspection_report(token, start_date, end_date)
-        except Exception:
-            sp_store_rows = []
-        video_pos_region_map, video_store_records = _aggregate_video_regions(
-            video_rows, leaves, pos_label, sp_store_rows, sp_item_count)
-        for c in (sp_items or []):
-            title = (c.get("title") or "").strip()
-            if not title:
-                continue
-            bhg = safe_int(c.get("bxjcsBhg"))
-            if bhg <= 0:
-                continue
-            # 视频巡检接口把所有项的 categoryName 都填成"视频巡检"，真实问题描述在 title 中。
-            cat = (c.get("title") or c.get("categoryName") or "视频巡检").strip() or "视频巡检"
-            overview_video_cats[cat] = overview_video_cats.get(cat, 0) + bhg
-            video_category_details.append({
+            # 岗位汇总（常规巡检）
+            # 「已巡检」= report/list 里产生过报告的门店数。
+            # 注意：不能用 sumCount > 0 判断 —— sumCount 是「不合格项数」，无不合格项的门店为 0。
+            inspected = len(store_records)
+            scored = [s["score"] for s in store_records if s["score"] > 0]
+            pos_avg = round(sum(scored) / len(scored), 2) if scored else 0.0
+            # fix15：不再用 currentStoreCount（组织树全量，含 bd/ty/测试），改用 _aggregate_regular_regions
+            # 已经按 storeStatus='zc' 过滤后的真实门店数累加，与慧运营「组织门店数」对齐
+            total_store_count = sum(safe_int(s.get("store_count")) for s in pos_region_stats.values())
+            pos_total_items = sum(safe_int(s.get("sumCount")) for s in store_records)
+            pos_unq_items = sum(safe_int(s.get("unqualifiedItems")) for s in store_records)
+            pos_normal_items = sum(safe_int(s.get("normalCount")) for s in store_records)
+            # fix235+fix262/fix279：合格率改为门店级口径 = 合格店数 ÷ 已巡检店数（达标线：加盟营运 80 分，其余 90 分）
+            _pass_line = 80 if "加盟" in pos_label else 90
+            pos_qualified_stores = sum(1 for s in store_records if safe_float(s.get("score")) >= _pass_line)
+            position_summaries.append({
                 "position": pos_label,
-                "category": cat,
-                "title": title,
-                "count": bhg,
-                "inspected": safe_int(c.get("bxjcs")),
-                "unqualified": bhg,
-                "storeCount": safe_int(c.get("bxjmds")),
-                "unqStoreCount": safe_int(c.get("bxjmdsBhg")),
+                "organizeName": org_name,
+                "storeCount": total_store_count,
+                "inspectedCount": inspected,
+                "avgScore": pos_avg,
+                "totalItems": pos_total_items,
+                "normalItems": pos_normal_items,
+                "unqualifiedItems": pos_unq_items,
+                "qualifiedStores": pos_qualified_stores,
+                "qualifiedRate": round(pos_qualified_stores / inspected * 100, 1) if inspected else 0.0,
+                "submitRate": round(inspected / total_store_count * 100, 1) if total_store_count else 0.0,
+                "regions": sorted(pos_region_stats.keys()),
             })
-        video_pos_region_stores: Dict[str, List[Dict[str, Any]]] = {}
-        for s in video_store_records:
-            video_all_stores.append(s)
-            video_pos_region_stores.setdefault(s["region"], []).append(s)
-        for rname, rdata in video_pos_region_map.items():
-            if rname not in video_region_map:
-                video_region_map[rname] = dict(rdata, stores=[])
-            video_region_map[rname]["stores"].extend(video_pos_region_stores.get(rname, []))
-        video_scored = [s["score"] for s in video_store_records if s.get("score", 0) > 0]
-        video_pos_avg = round(sum(video_scored) / len(video_scored), 2) if video_scored else 0.0
-        video_position_summaries.append({
-            "position": pos_label,
-            "organizeName": org_name,
-            "storeCount": total_store_count,
-            "inspectedCount": len(video_store_records),
-            "avgScore": video_pos_avg,
-            "regions": sorted(video_pos_region_map.keys()),
-        })
 
+            # 常规巡检问题类别聚合到全局
+            for item in _aggregate_cat_rows(cat_rows, pos_label):
+                overview_regular_cats[item["category"]] = overview_regular_cats.get(item["category"], 0) + item["count"]
+                top_categories.append(item)
+
+            # 每日自检聚合
+            self_pos_region_map, self_pos_store_map = _aggregate_self_regions(
+                self_rows, leaves, pos_label, days, region_store_counts=region_store_counts)
+
+            # 用慧运营「门店完成率汇总」接口修正应完成/完成率，并补齐未提交报告的门店
+            self_completion = _fetch_self_completion(token, start_date, end_date, organize_id)
+            if self_completion:
+                try:
+                    self_pos_region_map, self_pos_store_map = _merge_self_completion(
+                        self_pos_region_map, self_pos_store_map, self_completion, pos_label, leaves, self_rows
+                    )
+                    pos_self_real = True
+                except Exception:
+                    pos_self_real = False
+            else:
+                pos_self_real = False
+            self_real_flags[pos_label] = pos_self_real
+
+            # fix60：注入门店整改汇总（应整改单数累计口径，覆盖完成率合并后的全部门店）
+            try:
+                _inject_self_rectification(self_pos_store_map, self_pos_region_map, rect_rows)
+            except Exception as e:
+                print(f"[WARN] 自检整改单数注入失败 {pos_label}: {e}")
+
+            # 该岗位各区域的门店清单（用于前端点击区域下钻）
+            pos_region_stores: Dict[str, List[Dict[str, Any]]] = {}
+            for s in self_pos_store_map.values():
+                pos_region_stores.setdefault(s.get("region", ""), []).append(s)
+
+            for rname, rdata in self_pos_region_map.items():
+                if rname not in self_region_map:
+                    merged = dict(rdata)
+                    merged["stores"] = pos_region_stores.get(rname, [])
+                    self_region_map[rname] = merged
+                else:
+                    m = self_region_map[rname]
+                    m["completed"] += rdata["completed"]
+                    m["expected"] += rdata["expected"]
+                    m["unfinished"] = m.get("unfinished", 0) + rdata.get("unfinished", 0)
+                    m["kaidian"] += rdata["kaidian"]
+                    m["dayan"] += rdata["dayan"]
+                    m["qualified"] += rdata["qualified"]
+                    m["unqualified"] += rdata["unqualified"]
+                    m["expired"] += rdata["expired"]
+                    m["enrolledCount"] = m.get("enrolledCount", 0) + rdata.get("enrolledCount", 0)
+                    # fix60：跨岗位累计整改单数
+                    m["needRectify"] = m.get("needRectify", 0) + rdata.get("needRectify", 0)
+                    m["rectified"] = m.get("rectified", 0) + rdata.get("rectified", 0)
+                    m["rectifyTotal"] = m.get("rectifyTotal", 0) + rdata.get("rectifyTotal", 0)
+                    for f in ("_scoreTotal", "_scoreCount", "_reviewed", "_submitted", "_enrolled"):
+                        m[f] = m.get(f, 0) + rdata.get(f, 0)
+                    m.setdefault("stores", []).extend(pos_region_stores.get(rname, []))
+            # 跨岗位合并后重算比率（不能直接把百分比相加）
+            for m in self_region_map.values():
+                m["avgScore"] = round(m["_scoreTotal"] / m["_scoreCount"], 2) if m.get("_scoreCount") else 0.0
+                m["submitRate"] = round(m.get("_enrolled", 0) / m["storeCount"] * 100, 1) if m.get("storeCount") else 0.0
+                m["reviewRate"] = round(m.get("_reviewed", 0) / m["_submitted"] * 100, 1) if m.get("_submitted") else 0.0
+                m["rectifyRate"] = round(m.get("rectified", 0) / m["rectifyTotal"] * 100, 1) if m.get("rectifyTotal") else 0.0
+
+            for key, s in self_pos_store_map.items():
+                s["avgScore"] = round(s["totalScore"] / s["scoreCount"], 2) if s["scoreCount"] > 0 else 0.0
+                if key not in self_store_map:
+                    self_store_map[key] = s
+                else:
+                    existing = self_store_map[key]
+                    existing["completed"] += s["completed"]
+                    existing["kaidian"] += s["kaidian"]
+                    existing["dayan"] += s["dayan"]
+                    existing["qualified"] += s["qualified"]
+                    existing["unqualified"] += s["unqualified"]
+                    existing["totalScore"] += s["totalScore"]
+                    existing["scoreCount"] += s["scoreCount"]
+                    existing["avgScore"] = round(existing["totalScore"] / existing["scoreCount"], 2) if existing["scoreCount"] > 0 else 0.0
+
+            # 岗位自检汇总
+            total_completed = sum(s["completed"] for s in self_pos_region_map.values())
+            total_expected = sum(safe_int(s.get("expected")) for s in self_pos_region_map.values())
+            total_unfinished = sum(safe_int(s.get("unfinished")) for s in self_pos_region_map.values())
+            if total_expected <= 0:  # 接口不可用，回退到估算口径
+                total_expected = sum(safe_int(s.get("storeCount")) for s in self_pos_region_map.values()) * days * 2
+                total_unfinished = max(0, total_expected - total_completed)
+            total_qualified = sum(s["qualified"] for s in self_pos_region_map.values())
+            pos_score_total = sum(safe_float(s.get("_scoreTotal")) for s in self_pos_region_map.values())
+            pos_score_count = sum(safe_int(s.get("_scoreCount")) for s in self_pos_region_map.values())
+            pos_enrolled = sum(safe_int(s.get("_enrolled")) for s in self_pos_region_map.values())
+            pos_submitted = sum(safe_int(s.get("_submitted")) for s in self_pos_region_map.values())
+            pos_reviewed = sum(safe_int(s.get("_reviewed")) for s in self_pos_region_map.values())
+            self_glob["scoreTotal"] += pos_score_total
+            self_glob["scoreCount"] += pos_score_count
+            self_glob["submitted"] += pos_submitted
+            self_glob["reviewed"] += pos_reviewed
+            self_glob["enrolled"] += pos_enrolled
+            self_glob["storeCount"] += total_store_count
+            self_inspection_position_summaries.append({
+                "position": pos_label,
+                "organizeName": org_name,
+                "storeCount": total_store_count,
+                "completed": total_completed,
+                "expected": total_expected,
+                "unfinished": total_unfinished,
+                "realExpected": pos_self_real,
+                "completionRate": round(total_completed / total_expected * 100, 1) if total_expected > 0 else 0.0,
+                "qualified": total_qualified,
+                "qualifiedRate": round(total_qualified / total_completed * 100, 1) if total_completed > 0 else 0.0,
+                "avgScore": round(pos_score_total / pos_score_count, 2) if pos_score_count > 0 else 0.0,
+                "submitRate": round(pos_enrolled / total_store_count * 100, 1) if total_store_count > 0 else 0.0,
+                "reviewRate": round(pos_reviewed / pos_submitted * 100, 1) if pos_submitted > 0 else 0.0,
+                "regions": sorted(self_pos_region_map.keys()),
+            })
+
+            # 自检问题项聚合到全局（优先问题项级别，回退到类别级别）
+            self_items = _aggregate_item_rows(zj_item_rows, pos_label) if zj_item_rows \
+                else _aggregate_cat_rows(zj_cat_rows, pos_label)
+            for item in self_items:
+                overview_self_cats[item["category"]] = overview_self_cats.get(item["category"], 0) + item["count"]
+
+            # 7) 视频巡检聚合
+            video_rows = api.fetch_video_inspection_reports(token, start_date, end_date)
+
+            # 7.1) 视频稽核问题项明细 —— 供「视频巡检 → 按问题分类」与首页视频高发问题使用
+            try:
+                sp_items = api.fetch_sp_category_unqualified_info(token, start_date, end_date, max_high_no)
+            except Exception:
+                sp_items = []
+            sp_item_count = len(sp_items or [])
+            # 视频稽核门店汇总：门店维度不合格项数
+            try:
+                sp_store_rows = api.fetch_sp_store_inspection_report(token, start_date, end_date)
+            except Exception:
+                sp_store_rows = []
+            video_pos_region_map, video_store_records = _aggregate_video_regions(
+                video_rows, leaves, pos_label, sp_store_rows, sp_item_count)
+            for c in (sp_items or []):
+                title = (c.get("title") or "").strip()
+                if not title:
+                    continue
+                bhg = safe_int(c.get("bxjcsBhg"))
+                if bhg <= 0:
+                    continue
+                # 视频巡检接口把所有项的 categoryName 都填成"视频巡检"，真实问题描述在 title 中。
+                cat = (c.get("title") or c.get("categoryName") or "视频巡检").strip() or "视频巡检"
+                overview_video_cats[cat] = overview_video_cats.get(cat, 0) + bhg
+                video_category_details.append({
+                    "position": pos_label,
+                    "category": cat,
+                    "title": title,
+                    "count": bhg,
+                    "inspected": safe_int(c.get("bxjcs")),
+                    "unqualified": bhg,
+                    "storeCount": safe_int(c.get("bxjmds")),
+                    "unqStoreCount": safe_int(c.get("bxjmdsBhg")),
+                })
+            video_pos_region_stores: Dict[str, List[Dict[str, Any]]] = {}
+            for s in video_store_records:
+                video_all_stores.append(s)
+                video_pos_region_stores.setdefault(s["region"], []).append(s)
+            for rname, rdata in video_pos_region_map.items():
+                if rname not in video_region_map:
+                    video_region_map[rname] = dict(rdata, stores=[])
+                video_region_map[rname]["stores"].extend(video_pos_region_stores.get(rname, []))
+            video_scored = [s["score"] for s in video_store_records if s.get("score", 0) > 0]
+            video_pos_avg = round(sum(video_scored) / len(video_scored), 2) if video_scored else 0.0
+            video_position_summaries.append({
+                "position": pos_label,
+                "organizeName": org_name,
+                "storeCount": total_store_count,
+                "inspectedCount": len(video_store_records),
+                "avgScore": video_pos_avg,
+                "regions": sorted(video_pos_region_map.keys()),
+            })
+
+        except Exception as e:
+            print(f"[WARN] 跳过岗位 {pos_name}/{org_name}（数据拉取失败，跳过该组继续其余组）：{e}")
+            traceback.print_exc()
+            continue
     # Top 问题排序
     overview_regular_top10 = sorted(
         [{"category": k, "count": v} for k, v in overview_regular_cats.items()],
